@@ -1,13 +1,18 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
-  <path android:fillColor="#000000" android:pathData="M0 0H320V180H0Z"/>
-  <group android:translateX="82" android:translateY="67">
-    <clip-path android:pathData="M0 0H156V46Q78 39.8 0 46Z"/>
-    <path android:fillColor="#E50914" android:fillType="evenOdd" android:pathData="M0 0H6.8V38.8H18.5V46H0Z"/>
-    <path android:fillColor="#E50914" android:fillType="evenOdd" android:pathData="M29.5 0H38.5L46.8 46H39.8L38.2 35.4H29.8L28.2 46H21.2ZM30.8 29.2H37.2L34 8.8Z"/>
-    <path android:fillColor="#E50914" android:fillType="evenOdd" android:pathData="M50 11.5C50 3.6 54.1 0 61.5 0C68.6 0 72.8 3.6 72.8 11.2V15.4H66.2V11.6C66.2 8 64.6 6.2 61.5 6.2C58.3 6.2 56.6 8 56.6 11.8V33.6C56.6 37.2 58.3 39 61.6 39C64.8 39 66.4 37.2 66.4 33.6V27.6H61.2V21.6H73V34.5C73 42.4 68.7 46 61.5 46C54.1 46 50 42.4 50 34.5Z"/>
-    <path android:fillColor="#E50914" android:fillType="evenOdd" android:pathData="M77.5 11.5C77.5 3.6 81.6 0 88.8 0C96 0 100.1 3.6 100.1 11.5V34.5C100.1 42.4 96 46 88.8 46C81.6 46 77.5 42.4 77.5 34.5ZM84.1 11.8V33C84.1 36.6 85.7 38.2 88.8 38.2C91.9 38.2 93.5 36.6 93.5 33V11.8C93.5 8 91.9 6.2 88.8 6.2C85.7 6.2 84.1 8 84.1 11.8Z"/>
-    <path android:fillColor="#E50914" android:fillType="evenOdd" android:pathData="M104.5 11.5C104.5 3.6 108.6 0 115.8 0C123 0 127.1 3.6 127.1 11.5V34.5C127.1 42.4 123 46 115.8 46C108.6 46 104.5 42.4 104.5 34.5ZM111.1 11.8V33.6C111.1 37.2 112.7 38.8 115.8 38.8C118.9 38.8 120.5 37.2 120.5 33.6V11.8C120.5 8 118.9 6.2 115.8 6.2C112.7 6.2 111.1 8 111.1 11.8Z"/>
-    <path android:fillColor="#E50914" android:fillType="evenOdd" android:pathData="M131.5 0H138.3L148.9 28.4V0H155.5V46H148.7L138.1 17.6V46H131.5Z"/>
-  </group>
+  <path android:fillColor="#0B0C10" android:pathData="M0 0H320V180H0Z"/>
+  <path android:strokeColor="#1D202B" android:strokeWidth="2" android:pathData="M12 12H308V168H12Z"/>
+  <path android:fillColor="#E50914" android:pathData="M96 101H224V104H96Z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M62 90V54H68.5L75 72L81.5 54H88V90H82.5V65L76.8 81H73.2L67.5 65V90Z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M96 54H122V59.5H102V69H118V74.5H102V84.5H122V90H96Z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M130 54H136V84.5H154V90H130Z"/>
+  <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M162 63C162 56.5 166.5 54 175 54C183.5 54 188 56.5 188 63V81C188 87.5 183.5 90 175 90C166.5 90 162 87.5 162 81ZM168 63.5V80.5C168 83.5 170.5 84.5 175 84.5C179.5 84.5 182 83.5 182 80.5V63.5C182 60.5 179.5 59.5 175 59.5C170.5 59.5 168 60.5 168 63.5Z"/>
+  <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M196 54H213C219 54 222 57 222 63V66C222 70.5 219.5 73 215.5 74L222.5 90H216L209.5 75H202V90H196ZM202 59.5V69.5H212C215 69.5 216 68 216 65.5V63.5C216 61 215 59.5 212 59.5Z"/>
+  <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M240.5 54H247.5L258 90H251.8L249.5 81.5H238.5L236.2 90H230ZM240 76H248L244 61Z"/>
+  <path android:fillColor="#F5B841" android:pathData="M104 128V114H107L110 122L113 114H116V128H113.5V118.5L110.8 125.5H109.2L106.5 118.5V128Z"/>
+  <path android:fillColor="#F5B841" android:fillType="evenOdd" android:pathData="M124 118C124 115 126.5 114 130 114C133.5 114 136 115 136 118V124C136 127 133.5 128 130 128C126.5 128 124 127 124 124ZM126.8 118.2V123.8C126.8 125.2 128 125.8 130 125.8C132 125.8 133.2 125.2 133.2 123.8V118.2C133.2 116.8 132 116.2 130 116.2C128 116.2 126.8 116.8 126.8 118.2Z"/>
+  <path android:fillColor="#F5B841" android:pathData="M144 114H147L150 124L153 114H156L151.5 128H148.5Z"/>
+  <path android:fillColor="#F5B841" android:pathData="M164.5 114H167.5V128H164.5Z"/>
+  <path android:fillColor="#F5B841" android:pathData="M176 114H187V116.4H178.8V119.8H185.5V122.2H178.8V125.6H187V128H176Z"/>
+  <path android:fillColor="#F5B841" android:pathData="M196 117.5C196 115 198.2 114 202 114C205.5 114 207.5 115.2 207.5 117.5H204.8C204.8 116.5 203.8 116.1 202 116.1C199.8 116.1 198.8 116.6 198.8 117.5C198.8 118.4 199.8 118.9 202.5 119.6C206 120.5 208 121.6 208 124.2C208 126.8 205.6 128 202 128C198.2 128 196 126.7 196 124.2H198.8C198.8 125.4 200 125.9 202 125.9C204.2 125.9 205.2 125.3 205.2 124.2C205.2 123.1 204.1 122.6 201.5 121.9C198 121 196 119.9 196 117.5Z"/>
 </vector>

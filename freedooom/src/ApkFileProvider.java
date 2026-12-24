@@ -14,10 +14,11 @@ import java.io.FileNotFoundException;
 
 /**
  * Minimal read-only ContentProvider that exposes only the verified OTA APK
- * (cacheDir/updates/lagoon-update.apk) to Android's PackageInstaller.
+ * (cacheDir/updates/melora-update.apk) to Android's PackageInstaller.
  */
 public final class ApkFileProvider extends ContentProvider {
-    static final String APK_NAME = "lagoon-update.apk";
+    static final String AUTHORITY = "com.melora.movies.tv.apkprovider";
+    static final String APK_NAME = "melora-update.apk";
     static final String APK_MIME = "application/vnd.android.package-archive";
 
     static File apkFile(Context context) {
@@ -27,7 +28,7 @@ public final class ApkFileProvider extends ContentProvider {
     }
 
     static Uri apkUri(Context context) {
-        return Uri.parse("content://" + context.getPackageName() + ".apkprovider/" + APK_NAME);
+        return Uri.parse("content://" + AUTHORITY + "/" + APK_NAME);
     }
 
     @Override public boolean onCreate() { return true; }

@@ -11,10 +11,10 @@ work=$(mktemp -d build/compile.XXXXXX)
 trap 'python3 -c "import shutil, sys; shutil.rmtree(sys.argv[1])" "$work"' EXIT
 mkdir -p "$work"/{gen,obj,dex}
 assets=assets
-apk=freedooom
+apk=melora-movies-tv
 if [[ ${1:-} == --test-streams ]]; then
   assets="$work/assets"
-  apk=freedooom-test
+  apk=melora-movies-tv-test
   cp -r assets "$assets"
   python3 - "$assets/direct.json" <<'PY'
 import json
@@ -32,6 +32,7 @@ echo "[2/6] Linking resources & generating R.java..."
 "$BT/aapt2" link \
   -I "$PLATFORM" \
   --manifest AndroidManifest.xml \
+  --rename-manifest-package com.melora.movies.tv \
   -A "$assets" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
@@ -65,10 +66,10 @@ PY
 
 "$BT/zipalign" -f -p 4 "$work/unaligned.apk" "$work/aligned.apk"
 
-KEYSTORE="${LAGOON_TV_KEYSTORE:-build/debug.keystore}"
-KS_PASS="${LAGOON_KEYSTORE_PASS:-android}"
-KEY_ALIAS="${LAGOON_KEY_ALIAS:-freedooom}"
-KEY_PASS="${LAGOON_KEY_PASS:-$KS_PASS}"
+KEYSTORE="${MELORA_TV_KEYSTORE:-build/debug.keystore}"
+KS_PASS="${MELORA_KEYSTORE_PASS:-android}"
+KEY_ALIAS="${MELORA_KEY_ALIAS:-melora}"
+KEY_PASS="${MELORA_KEY_PASS:-$KS_PASS}"
 if [ ! -f "$KEYSTORE" ]; then
   mkdir -p "$(dirname "$KEYSTORE")"
   keytool -genkeypair -v \
@@ -77,7 +78,7 @@ if [ ! -f "$KEYSTORE" ]; then
     -alias "$KEY_ALIAS" \
     -keypass "$KEY_PASS" \
     -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=Freedooom,O=Local,C=US" >/dev/null 2>&1
+    -dname "CN=Melora Movies,O=Local,C=US" >/dev/null 2>&1
 fi
 
 echo "[6/6] Signing APK..."

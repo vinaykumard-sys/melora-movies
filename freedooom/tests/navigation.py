@@ -86,7 +86,7 @@ with sync_playwright() as pw:
         keys('ArrowUp', 'ArrowLeft', 'ArrowLeft')
         assert page.locator('header .profile:focus').count() == 1
         keys('Enter')
-        assert page.get_by_role('dialog', name='My Lagoon Movies').is_visible()
+        assert page.get_by_role('dialog', name='My Melora Movies').is_visible()
         keys('Escape', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'Enter')
         assert page.locator('aside h1').inner_text() == 'RRR'
         heights = page.evaluate("""() => ({

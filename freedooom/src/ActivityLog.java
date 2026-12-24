@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * The testing log: what was played, every failure, and the app's own log lines, sent to Anil's server so problems can
+ * The testing log: what was played, every failure, and the app's own log lines, sent to the telemetry server so problems can
  * be fixed. Electron has the same thing in electron/activity.js; both speak the format activity-server/ expects.
  *
  * Events are appended to a file first and uploaded in the background, so nothing is lost offline or in a crash.
@@ -59,8 +59,8 @@ final class ActivityLog {
     private final String session = UUID.randomUUID().toString();
     private final Properties state = new Properties();
     // Two threads, so a slow upload never holds up getting events onto the disk.
-    private final ScheduledExecutorService uploader = thread("lagoon-activity-upload");
-    private final ExecutorService writer = thread("lagoon-activity");
+    private final ScheduledExecutorService uploader = thread("melora-activity-upload");
+    private final ExecutorService writer = thread("melora-activity");
     private final Queue<Map<String, Object>> unwritten = new ConcurrentLinkedQueue<>();
     private final AtomicInteger seq = new AtomicInteger();
     private int plays, currentEvents;
