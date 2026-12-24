@@ -6,9 +6,9 @@ const os = require('os')
 const path = require('path')
 const { execFile, spawn } = require('child_process')
 
-const FEED_URL = 'https://github.com/lagoonitself/lagoon-movies/releases/latest/download/update.json'
-const ALLOWED_PREFIX = 'https://github.com/lagoonitself/lagoon-movies/'
-const USER_AGENT = 'LagoonMovies-Desktop-Updater/1.0'
+const FEED_URL = 'https://github.com/vinaykumard-sys/melora-movies/releases/latest/download/update.json'
+const ALLOWED_PREFIX = 'https://github.com/vinaykumard-sys/melora-movies/'
+const USER_AGENT = 'MeloraMovies-Desktop-Updater/1.0'
 
 function cleanVersion(v) {
   return String(v || '0.0.0').trim().replace(/^v/i, '').split('-')[0] || '0.0.0'
@@ -217,10 +217,10 @@ class Updater {
     }
     this.busy = true
     this.emit({ state: 'downloading', progress: 0, error: '' })
-    const workDir = path.join(os.tmpdir(), 'lagoon-movies-update')
+    const workDir = path.join(os.tmpdir(), 'melora-movies-update')
     try {
       fs.mkdirSync(workDir, { recursive: true })
-      const fileName = path.basename(new URL(this.downloadUrl).pathname) || 'lagoon-update.bin'
+      const fileName = path.basename(new URL(this.downloadUrl).pathname) || 'melora-update.bin'
       const destFile = path.join(workDir, fileName)
       const partFile = destFile + '.part'
 
@@ -262,7 +262,7 @@ class Updater {
     if (!targetExe) throw new Error('Portable executable path not found')
     const stagedExe = targetExe + '.new'
     fs.copyFileSync(newExePath, stagedExe)
-    const scriptPath = path.join(os.tmpdir(), 'lagoon-portable-swap.cmd')
+    const scriptPath = path.join(os.tmpdir(), 'melora-portable-swap.cmd')
     const script = [
       '@echo off',
       'setlocal',
@@ -306,7 +306,9 @@ class Updater {
         else resolve()
       })
     })
-    const launcher = path.join(os.homedir(), '.local', 'bin', 'freedooom')
+    const meloraLauncher = path.join(os.homedir(), '.local', 'bin', 'melora-movies')
+    const legacyLauncher = path.join(os.homedir(), '.local', 'bin', 'freedooom')
+    const launcher = fs.existsSync(meloraLauncher) ? meloraLauncher : legacyLauncher
     if (fs.existsSync(launcher)) {
       const child = spawn(launcher, [], { detached: true, stdio: 'ignore' })
       child.unref()
@@ -343,17 +345,17 @@ class Updater {
         else resolve()
       })
     })
-    let srcApp = path.join(mountDir, 'Lagoon Movies.app')
+    let srcApp = path.join(mountDir, 'Melora Movies.app')
     if (!fs.existsSync(srcApp)) {
       const found = fs.readdirSync(mountDir).find(name => name.endsWith('.app'))
       if (found) srcApp = path.join(mountDir, found)
     }
     if (!fs.existsSync(srcApp)) {
       execFile('hdiutil', ['detach', mountDir, '-force'], () => {})
-      throw new Error('Update DMG missing Lagoon Movies.app')
+      throw new Error('Update DMG missing Melora Movies.app')
     }
 
-    const scriptPath = path.join(workDir, 'lagoon-mac-swap.sh')
+    const scriptPath = path.join(workDir, 'melora-mac-swap.sh')
     const script = [
       '#!/usr/bin/env bash',
       'set -eu',

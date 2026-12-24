@@ -20,8 +20,8 @@ const uiDir = packaged ? path.join(resources, 'ui') : path.join(devRoot, 'ui')
 const mpvDir = packaged ? path.join(resources, 'mpv') : path.join(devRoot, 'mpv')
 const iconPath = packaged ? path.join(resources, 'icon.png') : path.join(devRoot, 'build-res', 'icon.png')
 
-app.setName('Lagoon Movies')
-if (isWin) app.setAppUserModelId('app.lagoon.desktop')
+app.setName('Melora Movies')
+if (isWin) app.setAppUserModelId('com.melora.movies.desktop')
 if (!app.requestSingleInstanceLock()) {
   app.quit()
   process.exit(0)
@@ -40,11 +40,11 @@ app.commandLine.appendSwitch('disable-features', disabledFeatures.join(','))
 const userData = app.getPath('userData')
 const logDir = path.join(userData, 'logs')
 fs.mkdirSync(logDir, { recursive: true })
-const logFile = path.join(logDir, 'lagoon.log')
+const logFile = path.join(logDir, 'melora.log')
 try { if (fs.statSync(logFile).size > 4 * 1024 * 1024) fs.renameSync(logFile, logFile + '.1') } catch {}
 const logStream = fs.createWriteStream(logFile, { flags: 'a' })
-// Records plays, failures and crashes for the people testing the app. LAGOON_NO_ACTIVITY=1 turns it off for test runs.
-const activity = process.env.LAGOON_NO_ACTIVITY ? null : new Activity({
+// Records plays, failures and crashes for diagnostics. MELORA_NO_ACTIVITY=1 (or LAGOON_NO_ACTIVITY=1) turns it off for test runs.
+const activity = (process.env.MELORA_NO_ACTIVITY || process.env.LAGOON_NO_ACTIVITY) ? null : new Activity({
   dir: path.join(userData, 'activity'), version: app.getVersion(), post: (url, init) => net.fetch(url, init),
   platform: isWin ? 'windows' : isMac ? 'macos' : 'linux'
 })
@@ -93,7 +93,7 @@ async function flushPrefs() {
 function mpvBinary() {
   if (process.env.FREEDOOOM_MPV) return process.env.FREEDOOOM_MPV
   if (packaged) {
-    if (isWin) return path.join(mpvDir, 'Lagoon Player.exe')
+    if (isWin) return path.join(mpvDir, 'Melora Player.exe')
     if (isMac) return path.join(mpvDir, 'mpv.app', 'Contents', 'MacOS', 'mpv')
     return path.join(mpvDir, 'mpv')
   }
@@ -409,7 +409,7 @@ function createLibrary() {
     minWidth: 900, minHeight: 560,
     show: false,
     backgroundColor: '#000000',
-    title: 'Lagoon Movies',
+    title: 'Melora Movies',
     icon: iconPath,
     autoHideMenuBar: true,
     webPreferences: {
@@ -487,7 +487,7 @@ async function fatal(message) {
     activity.event('crash', message, { where: 'startup or engine' })
     await Promise.race([activity.flush(), new Promise(resolve => setTimeout(resolve, 2500))])
   }
-  dialog.showErrorBox('Lagoon Movies could not start', `${message}\n\nLog file: ${logFile}`)
+  dialog.showErrorBox('Melora Movies could not start', `${message}\n\nLog file: ${logFile}`)
   app.quit()
 }
 
@@ -517,7 +517,7 @@ app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
   }
   nativeTheme.themeSource = 'dark'
-  log(`Lagoon ${app.getVersion()} starting (${process.platform}, packaged=${packaged})`)
+  log(`Melora Movies ${app.getVersion()} starting (${process.platform}, packaged=${packaged})`)
   activity?.event('app_start', null, {
     ramMb: Math.round(os.totalmem() / 1048576), freeMb: Math.round(os.freemem() / 1048576), abi: process.arch, dev: !packaged
   })

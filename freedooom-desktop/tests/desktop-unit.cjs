@@ -11,24 +11,24 @@ assert.equal(detectAssetKey('darwin', 'arm64', {}), 'macos-arm64')
 assert.equal(detectAssetKey('darwin', 'x64', {}), 'macos-x64')
 assert.equal(detectAssetKey('linux', 'x64', {}), 'linux')
 assert.equal(detectAssetKey('win32', 'x64', {}), 'windows-setup')
-assert.equal(detectAssetKey('win32', 'x64', { PORTABLE_EXECUTABLE_FILE: 'C:\\Lagoon-Portable.exe' }), 'windows-portable')
+assert.equal(detectAssetKey('win32', 'x64', { PORTABLE_EXECUTABLE_FILE: 'C:\\Melora-Portable.exe' }), 'windows-portable')
 assert.equal(detectAssetKey('freebsd', 'x64', {}), '')
 
 // 2. macOS .app bundle resolution (must reject read-only DMG volumes & Gatekeeper translocation)
 assert.equal(
-  resolveMacAppBundle('/Applications/Lagoon Movies.app/Contents/MacOS/Lagoon Movies'),
-  '/Applications/Lagoon Movies.app'
+  resolveMacAppBundle('/Applications/Melora Movies.app/Contents/MacOS/Melora Movies'),
+  '/Applications/Melora Movies.app'
 )
 assert.equal(
-  resolveMacAppBundle('/Users/anil/Applications/Lagoon Movies.app/Contents/MacOS/Lagoon Movies'),
-  '/Users/anil/Applications/Lagoon Movies.app'
+  resolveMacAppBundle('/Users/vinay/Applications/Melora Movies.app/Contents/MacOS/Melora Movies'),
+  '/Users/vinay/Applications/Melora Movies.app'
 )
 assert.equal(
-  resolveMacAppBundle('/Volumes/Lagoon Movies/Lagoon Movies.app/Contents/MacOS/Lagoon Movies'),
+  resolveMacAppBundle('/Volumes/Melora Movies/Melora Movies.app/Contents/MacOS/Melora Movies'),
   ''
 )
 assert.equal(
-  resolveMacAppBundle('/private/var/folders/ab/cdef/T/AppTranslocation/1234/d/Lagoon Movies.app/Contents/MacOS/Lagoon Movies'),
+  resolveMacAppBundle('/private/var/folders/ab/cdef/T/AppTranslocation/1234/d/Melora Movies.app/Contents/MacOS/Melora Movies'),
   ''
 )
 assert.equal(resolveMacAppBundle('/usr/bin/electron'), '')

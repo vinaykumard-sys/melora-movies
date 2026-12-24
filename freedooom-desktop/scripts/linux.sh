@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$ROOT/build/lagoon-desktop-linux.tar.gz"
-STAGE="$(mktemp -d /tmp/lagoon-linux-XXXXXX)"
+OUT="$ROOT/build/melora-desktop-linux.tar.gz"
+STAGE="$(mktemp -d /tmp/melora-linux-XXXXXX)"
 trap 'rm -rf "$STAGE"' EXIT
 
-PKG="$STAGE/lagoon-desktop-linux"
+PKG="$STAGE/melora-desktop-linux"
 mkdir -p "$PKG/build" "$PKG/build-res"
 cp -r "$ROOT/electron" "$PKG/"
 cp -r "$ROOT/ui" "$PKG/"
@@ -21,41 +21,40 @@ cat > "$PKG/install.sh" <<'INSTALL_EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-INST="$HOME/.local/share/freedooom"
+INST="$HOME/.local/share/melora-movies"
 BIN="$HOME/.local/bin"
 APPS="$HOME/.local/share/applications"
 mkdir -p "$INST" "$BIN" "$APPS"
 cp -r "$HERE/." "$INST/"
 ELECTRON_BIN="$(command -v electron || ls /usr/lib/electron*/electron 2>/dev/null | sort -V | tail -n 1 || true)"
 if [ -z "$ELECTRON_BIN" ]; then
-  echo "Warning: electron not found in PATH or /usr/lib/electron*/electron. Install electron (plus java 21+ and mpv) to run Lagoon Movies."
+  echo "Warning: electron not found in PATH or /usr/lib/electron*/electron. Install electron (plus java 21+ and mpv) to run Melora Movies."
   ELECTRON_BIN="electron"
 fi
-cat > "$BIN/freedooom" <<EOF
+cat > "$BIN/melora-movies" <<EOF
 #!/usr/bin/env bash
 set -eu
 unset ELECTRON_RUN_AS_NODE ELECTRON_FORCE_IS_PACKAGED FREEDOOOM_MPV
-exec "$ELECTRON_BIN" --disable-features=Vulkan --class=freedooom --name=freedooom "\$HOME/.local/share/freedooom"
+exec "$ELECTRON_BIN" --disable-features=Vulkan --class=melora-movies --name=melora-movies "\$HOME/.local/share/melora-movies"
 EOF
-chmod +x "$BIN/freedooom"
-ln -sf "$BIN/freedooom" "$BIN/lagoon"
-cat > "$APPS/freedooom.desktop" <<EOF
+chmod +x "$BIN/melora-movies"
+ln -sf "$BIN/melora-movies" "$BIN/melora"
+cat > "$APPS/melora-movies.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Lagoon Movies
-Comment=Browse and play movies and shows
-Exec=$BIN/freedooom
+Name=Melora Movies
+Comment=Premium cinema and movie discovery experience
+Exec=$BIN/melora-movies
 Icon=$INST/build-res/icon.png
-StartupWMClass=freedooom
+StartupWMClass=melora-movies
 Terminal=false
 Categories=AudioVideo;Video;Player;
-Keywords=Movies;Shows;Streaming;Lagoon;
+Keywords=Movies;Shows;Streaming;Melora;
 EOF
 command -v update-desktop-database >/dev/null && update-desktop-database "$APPS" || true
-echo "Installed Lagoon Movies Desktop to $INST (launchers: $BIN/lagoon, $BIN/freedooom)"
+echo "Installed Melora Movies Desktop to $INST (launchers: $BIN/melora, $BIN/melora-movies)"
 INSTALL_EOF
 chmod +x "$PKG/install.sh"
 
-tar -C "$STAGE" -czf "$OUT" lagoon-desktop-linux
-cp "$OUT" "$ROOT/build/freedooom-desktop-linux.tar.gz"
+tar -C "$STAGE" -czf "$OUT" melora-desktop-linux
 ls -lh "$OUT"

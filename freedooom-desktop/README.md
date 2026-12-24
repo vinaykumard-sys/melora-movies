@@ -1,12 +1,14 @@
-# Lagoon for macOS, Windows, and Linux
+# Melora Movies for macOS, Windows, and Linux
 
-Desktop build **2.5.0** by Anil (`lagoonitself`).
+Desktop build **2.7.0**.
+
+MELORA MOVIES is a premium cinema and movie discovery experience built for smooth playback, intelligent discovery and an immersive viewing experience.
 
 ## Install
 
-On macOS (Apple Silicon), open `Lagoon-Movies-arm64.dmg` and drag **Lagoon Movies.app** to **Applications**. It bundles Temurin JRE 21 and `mpv` (MoltenVK/Metal). Because the build is ad-hoc signed, right-click **Lagoon Movies.app** → **Open** on first launch (or run `xattr -dr com.apple.quarantine "/Applications/Lagoon Movies.app"`).
+On macOS (Apple Silicon), open `Melora-Movies-arm64.dmg` and drag **Melora Movies.app** to **Applications**. It bundles Temurin JRE 21 and `mpv` (MoltenVK/Metal). Because the build is ad-hoc signed, right-click **Melora Movies.app** → **Open** on first launch (or run `xattr -dr com.apple.quarantine "/Applications/Melora Movies.app"`).
 
-On Windows 10 or 11 x64, open `Lagoon-Setup.exe`. The installer adds Lagoon to Start and the desktop for your user account. It includes Java and mpv. A separate `Lagoon-Portable.exe` can be opened without installing. Either edition saves progress and preferences in your Windows profile. A network connection is required for online content.
+On Windows 10 or 11 x64, open `Melora-Setup.exe`. The installer adds Melora Movies to Start and the desktop for your user account. It includes Java and mpv. A separate `Melora-Portable.exe` can be opened without installing. Either edition saves progress and preferences in your Windows profile. A network connection is required for online content.
 
 These builds are unsigned. If Microsoft Defender SmartScreen displays “Windows protected your PC”, verify that you trust the file and its source before choosing **More info** and **Run anyway**. A managed PC may block unsigned software.
 
@@ -38,7 +40,8 @@ Use Node 22.12+ with npm, JDK 21, and mpv 0.42 with Lua support. The Windows bui
 ```sh
 npm ci
 npm start
-npm run mac      # on macOS: builds dist/Lagoon-Movies-<arch>.dmg
+npm run linux    # builds build/melora-desktop-linux.tar.gz
+npm run mac      # on macOS: builds dist/Melora-Movies-<arch>.dmg
 npm run windows
 ```
 

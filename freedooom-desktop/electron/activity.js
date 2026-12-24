@@ -1,6 +1,6 @@
 'use strict'
-// The testing log: what was played, every failure, and the app's own log lines, sent to Anil's server so problems can
-// be fixed. Same rules and format as ActivityLog.java in the Android apps; activity-server/ receives both.
+// The testing log: what was played, every failure, and the app's own log lines, sent to the activity server so problems
+// can be fixed. Same rules and format as ActivityLog.java in the Android apps; activity-server/ receives both.
 //
 // It lives in the shell, not the Java engine, so an engine crash is reported too. Events go to a file first, so nothing
 // is lost offline or in a crash. Nothing is uploaded until the viewer has answered the one-time notice, and nothing is

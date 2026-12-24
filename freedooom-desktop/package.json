@@ -1,9 +1,9 @@
 {
-  "name": "lagoon-movies",
-  "productName": "Lagoon Movies",
+  "name": "melora-movies",
+  "productName": "Melora Movies",
   "version": "2.7.0",
-  "description": "Lagoon Movies Desktop · v2.7.0 by Anil (lagoonitself)",
-  "author": "Anil (lagoonitself) <https://github.com/lagoonitself>",
+  "description": "MELORA MOVIES is a premium cinema and movie discovery experience built for smooth playback, intelligent discovery and an immersive viewing experience.",
+  "author": "Melora Movies <https://github.com/vinaykumard-sys/melora-movies>",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
@@ -18,7 +18,7 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "app.lagoon.desktop",
+    "appId": "com.melora.movies.desktop",
     "files": [
       "electron/**",
       "package.json"
@@ -52,7 +52,7 @@
         },
         {
           "from": "vendor/mpv-win/mpv.exe",
-          "to": "mpv/Lagoon Player.exe"
+          "to": "mpv/Melora Player.exe"
         },
         {
           "from": "vendor/mpv-win/d3dcompiler_43.dll",
@@ -78,20 +78,20 @@
       ]
     },
     "dmg": {
-      "artifactName": "Lagoon-Movies-${arch}.dmg",
-      "title": "Lagoon Movies"
+      "artifactName": "Melora-Movies-${arch}.dmg",
+      "title": "Melora Movies"
     },
     "nsis": {
-      "artifactName": "Lagoon-Setup.exe",
+      "artifactName": "Melora-Setup.exe",
       "oneClick": true,
       "perMachine": false,
       "createStartMenuShortcut": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Lagoon Movies",
+      "shortcutName": "Melora Movies",
       "differentialPackage": false
     },
     "portable": {
-      "artifactName": "Lagoon-Portable.exe"
+      "artifactName": "Melora-Portable.exe"
     }
   }
 }

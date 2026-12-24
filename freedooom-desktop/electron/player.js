@@ -76,7 +76,7 @@ class Player extends EventEmitter {
       '--hls-bitrate=max', '--sub-auto=no', '--audio-display=no', '--audio-file-auto=no',
       '--osd-fonts-dir=' + this.fontsDir, '--osd-font=Inter', '--sub-font=Inter', '--sub-font-size=44',
       '--sub-border-size=2.4', '--sub-shadow-offset=1', '--osd-bar=no', '--osd-level=0',
-      '--cursor-autohide=1600', '--title=Lagoon Movies', '--force-media-title=Lagoon Movies', '--title-bar=yes',
+      '--cursor-autohide=1600', '--title=Melora Movies', '--force-media-title=Melora Movies', '--title-bar=yes',
       '--window-dragging=no', '--background-color=#000000', '--keepaspect-window=no', '--snap-window=no',
       '--screenshot-format=png', '--volume-max=150', '--msg-level=all=warn'
     ]
@@ -244,7 +244,7 @@ class Player extends EventEmitter {
       this._send(['set_property', 'speed', 1]),
       this._send(['set_property', 'keepaspect', true]),
       this._send(['set_property', 'panscan', 0]),
-      this._send(['set_property', 'force-media-title', ev.title || 'Lagoon Movies']),
+      this._send(['set_property', 'force-media-title', ev.title || 'Melora Movies']),
       this._send(['script-message-to', 'freedooom', 'fd-session', String(s), ev.title || ''])
     )
     await Promise.all(setup)

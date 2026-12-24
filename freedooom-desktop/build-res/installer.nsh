@@ -6,7 +6,7 @@
     ${nsProcess::FindProcess} "${APP_EXECUTABLE_FILENAME}" $R0
     ${nsProcess::Unload}
     ${If} $R0 == 0
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Close Lagoon and click Retry to continue." /SD IDCANCEL IDRETRY checkRunning
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Close Melora Movies and click Retry to continue." /SD IDCANCEL IDRETRY checkRunning
       Quit
     ${EndIf}
   ${EndIf}

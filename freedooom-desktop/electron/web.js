@@ -32,7 +32,7 @@ class Web {
     this.byCtx = new Map()          // ctx -> entry
     this.batches = new Map()        // ctx -> [items]
     this.ses = session.fromPartition('persist:freedooom-sites')
-    this.ua = this.ses.getUserAgent().replace(/\s(Electron|freedooom|Freedooom|lagoon(?:\s*movies)?)\/\S+/gi, '')
+    this.ua = this.ses.getUserAgent().replace(/\s(Electron|freedooom|Freedooom|lagoon(?:\s*movies)?|melora(?:\s*movies)?)\/\S+/gi, '')
     this.ses.setUserAgent(this.ua)
     this.ses.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'fullscreen'))
     this.ses.setPermissionCheckHandler((_wc, permission) => permission === 'fullscreen')
@@ -91,7 +91,7 @@ class Web {
   _create({ ctx, kind, id, url, host, directory, title, bounds, offscreen, autoplay }) {
     const win = new BrowserWindow({
       width: bounds?.width || 1280, height: bounds?.height || 760, x: bounds?.x, y: bounds?.y,
-      show: false, backgroundColor: '#000000', autoHideMenuBar: true, title: title || 'Lagoon Movies', icon: this.icon,
+      show: false, backgroundColor: '#000000', autoHideMenuBar: true, title: title || 'Melora Movies', icon: this.icon,
       webPreferences: {
         partition: 'persist:freedooom-sites', preload: this.preload, contextIsolation: true, sandbox: true,
         nodeIntegrationInSubFrames: true, backgroundThrottling: false, offscreen: !!offscreen,
