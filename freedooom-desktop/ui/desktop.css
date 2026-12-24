@@ -15,30 +15,30 @@
 .fd-rail-arrow.on{display:flex}
 
 .fd-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
- background:radial-gradient(ellipse at 50% 40%,#140405f2,#000000f7 70%);color:#fff;font-family:var(--font-body,Inter,system-ui,sans-serif);
+ background:radial-gradient(ellipse at 50% 40%,#1e0408f2,#050505f7 70%);color:#fff;font-family:var(--font-body,Inter,system-ui,sans-serif);
  animation:fd-fade 160ms ease-out}
 .fd-overlay[hidden]{display:none}
 .fd-resolver .box{width:min(640px,72vw);text-align:center}
-.fd-resolver .spin{width:46px;height:46px;margin:0 auto 26px;border-radius:50%;border:3px solid #ffffff26;border-top-color:#e50914;animation:fd-spin .9s linear infinite}
+.fd-resolver .spin{width:46px;height:46px;margin:0 auto 26px;border-radius:50%;border:3px solid #ffffff26;border-top-color:#f20d2d;animation:fd-spin .9s linear infinite}
 .fd-resolver h2{font-family:var(--font-display,inherit);font-size:clamp(22px,2.3vw,40px);font-weight:800;letter-spacing:-.02em;margin:0 0 14px;line-height:1.1}
 .fd-resolver .status{font-size:clamp(15px,1.25vw,22px);font-weight:600;color:#ffffffe6;min-height:1.4em}
 .fd-resolver .detail{font-size:clamp(13px,1vw,17px);color:#ffffff99;margin-top:10px;white-space:pre-line;min-height:1.3em}
 .fd-resolver .hint{font-size:clamp(12px,.9vw,15px);color:#ffffff73;margin-top:26px}
 .fd-resolver .cancel{margin-top:22px;padding:10px 26px;border-radius:999px;background:#ffffff1c;color:#fff;font-weight:600;font-size:clamp(13px,1vw,16px)}
-.fd-resolver .cancel:hover,.fd-resolver .cancel:focus{background:#fff;color:#000}
+.fd-resolver .cancel:hover,.fd-resolver .cancel:focus{background:#fff;color:#050505}
 
-.fd-dialog{background:#000000b8;z-index:210}
-.fd-dialog .box{width:min(560px,80vw);max-height:84vh;overflow:auto;background:#161616;border:1px solid #ffffff1f;border-radius:14px;padding:26px 26px 20px;box-shadow:0 30px 80px #000}
+.fd-dialog{background:#050505c2;z-index:210}
+.fd-dialog .box{width:min(560px,80vw);max-height:84vh;overflow:auto;background:#101010;border:1px solid #ffffff1f;border-radius:16px;padding:26px 26px 20px;box-shadow:0 30px 80px #000}
 .fd-dialog h2{font-size:clamp(19px,1.6vw,26px);font-weight:800;margin:0 0 10px;letter-spacing:-.015em}
 .fd-dialog p{font-size:clamp(14px,1.05vw,17px);line-height:1.5;color:#ffffffb8;margin:0 0 18px;white-space:pre-line}
 .fd-dialog .opts{display:flex;flex-direction:column;gap:8px}
-.fd-dialog .opts button{text-align:left;padding:12px 16px;border-radius:9px;background:#ffffff12;color:#fff;font-weight:600;font-size:clamp(14px,1.05vw,17px)}
-.fd-dialog .opts button:hover{background:#ffffff26}
-.fd-dialog .opts button:focus{background:#fff;color:#000}
+.fd-dialog .opts button{text-align:left;padding:12px 16px;border-radius:10px;background:#171717;color:#fff;font-weight:600;font-size:clamp(14px,1.05vw,17px)}
+.fd-dialog .opts button:hover{background:#24242a}
+.fd-dialog .opts button:focus{background:#fff;color:#050505}
 .fd-dialog .opts button.cancel{background:none;color:#ffffffa0;text-align:center;margin-top:4px}
 .fd-dialog .opts button.cancel:focus,.fd-dialog .opts button.cancel:hover{background:#ffffff1c;color:#fff}
 
-.fd-toast{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);z-index:220;max-width:70vw;background:#1c1c1cf2;color:#fff;
+.fd-toast{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);z-index:220;max-width:70vw;background:#171717f2;color:#fff;
  padding:12px 24px;border-radius:999px;border:1px solid #ffffff21;font-weight:600;font-size:clamp(14px,1.05vw,18px);
  box-shadow:0 12px 40px #000a;pointer-events:none;animation:fd-toast 3.4s ease forwards}
 @keyframes fd-spin{to{transform:rotate(360deg)}}

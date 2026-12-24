@@ -26,12 +26,12 @@ import java.util.function.IntConsumer;
 
 /** Shared presentation for playback and source selection. */
 final class TvUi {
-    static final int RED = 0xffe50914;
-    static final int SURFACE = 0xff121212;
-    static final int SURFACE_ELEVATED = 0xff242424;
+    static final int RED = 0xfff20d2d;
+    static final int SURFACE = 0xff101010;
+    static final int SURFACE_ELEVATED = 0xff171717;
     static final int BORDER = 0x1affffff;
-    static final int MUTED = 0xffb8b8b8;
-    static final int INK_DARK = 0xff090909;
+    static final int MUTED = 0xff9a9aa4;
+    static final int INK_DARK = 0xff050505;
     static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
 
     private static volatile Typeface fontDisplay, fontSemi, fontMedium, fontRegular;
@@ -104,14 +104,14 @@ final class TvUi {
             super(context);
             setFocusable(true);
             setClickable(true);
-            setBackgroundColor(Color.BLACK);
+            setBackgroundColor(INK_DARK);
             LinearLayout box = new LinearLayout(context);
             box.setGravity(Gravity.CENTER_HORIZONTAL);
             box.setOrientation(LinearLayout.VERTICAL);
             int pad = dp(context, 48);
             box.setPadding(pad, 0, pad, 0);
 
-            TextView brand = text(context, "FREEDOOOM", 11, RED, semi(context));
+            TextView brand = text(context, "MELORA MOVIES", 11, RED, semi(context));
             brand.setLetterSpacing(0.24f);
             brand.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);

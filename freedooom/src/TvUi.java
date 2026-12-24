@@ -26,12 +26,12 @@ import java.util.function.IntConsumer;
 
 /** Shared presentation for playback and source selection. */
 final class TvUi {
-    static final int RED = 0xffe50914;
-    static final int SURFACE = 0xff121212;
-    static final int SURFACE_ELEVATED = 0xff242424;
+    static final int RED = 0xfff20d2d;
+    static final int SURFACE = 0xff101010;
+    static final int SURFACE_ELEVATED = 0xff171717;
     static final int BORDER = 0x1affffff;
-    static final int MUTED = 0xffb8b8b8;
-    static final int INK_DARK = 0xff090909;
+    static final int MUTED = 0xff9a9aa4;
+    static final int INK_DARK = 0xff050505;
     static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
 
     private static volatile Typeface fontDisplay, fontSemi, fontMedium, fontRegular;

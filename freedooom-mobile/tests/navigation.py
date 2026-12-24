@@ -112,8 +112,8 @@ with sync_playwright() as pw:
         assert 'In my list' in page.locator('aside .save').inner_text()
         page.evaluate('goBack()')
 
-        # 5. Discover -> Languages -> Telugu offline selection -> Back
-        page.locator('nav.tabs button', has_text='Discover').click()
+        # 5. Explore -> Languages -> Telugu offline selection -> Back
+        page.locator('nav.tabs button', has_text='Explore').click()
         page.locator('.category', has_text='Telugu').click()
         page.wait_for_selector('text=Offline selection')
         assert page.locator('.grid button').count() == 7
@@ -220,8 +220,8 @@ with sync_playwright() as pw:
         )
         page.reload()
         page.wait_for_selector('.watching')
-        assert page.locator('.watching button').count() == 3
-        assert 'Sita Ramam' in page.locator('.watching button').first.get_attribute('aria-label')
+        assert page.locator('.watching .poster').count() == 3
+        assert 'Sita Ramam' in page.locator('.watching .poster').first.get_attribute('aria-label')
         assert page.locator('.next-eps button').count() == 1
         assert 'S1 E13' in page.locator('.next-eps button').first.inner_text()
         page.locator('.watching button[aria-label="Sintel 2010"]').click()

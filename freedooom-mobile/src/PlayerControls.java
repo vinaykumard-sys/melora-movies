@@ -75,17 +75,17 @@ final class PlayerControls extends FrameLayout {
 
         View scrimTop = new View(a);
         scrimTop.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xb3000000, 0x59000000, 0x00000000}));
-        chrome.addView(scrimTop, new LayoutParams(-1, dp(140), Gravity.TOP));
+            new int[]{0xd9050505, 0x66050505, 0x00050505}));
+        chrome.addView(scrimTop, new LayoutParams(-1, dp(148), Gravity.TOP));
         View scrimBottom = new View(a);
         scrimBottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-            new int[]{0xe6000000, 0x8c000000, 0x00000000}));
-        chrome.addView(scrimBottom, new LayoutParams(-1, dp(200), Gravity.BOTTOM));
+            new int[]{0xf0050505, 0x99050505, 0x00050505}));
+        chrome.addView(scrimBottom, new LayoutParams(-1, dp(210), Gravity.BOTTOM));
         View dim = new View(a);
-        dim.setBackgroundColor(0x66000000);
+        dim.setBackgroundColor(0x59050505);
         chrome.addView(dim, new LayoutParams(-1, -1));
 
-        // Top bar: back, title and audio/quality summary, picture-in-picture.
+        // Top bar: back, title and audio/quality summary, picture-in-picture, quick CC & quality.
         top = new LinearLayout(a);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -106,7 +106,7 @@ final class PlayerControls extends FrameLayout {
         title.setShadowLayer(dp(4), 0, dp(1), 0xb0000000);
         titles.addView(title);
         info = text(12.5f);
-        info.setTextColor(0xffd0d0d0);
+        info.setTextColor(0xffb8b8c4);
         info.setTypeface(TvUi.medium(a));
         info.setSingleLine(true);
         info.setEllipsize(TextUtils.TruncateAt.END);
@@ -116,8 +116,15 @@ final class PlayerControls extends FrameLayout {
             Icon pip = new Icon(a, Icon.PIP);
             pip.setContentDescription("Picture in picture");
             pip.setOnClickListener(v -> ((MainActivity) activity).enterPip());
-            top.addView(pip, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            top.addView(pip, new LinearLayout.LayoutParams(dp(46), dp(46)));
         }
+        TextView ccQuick = pill("CC");
+        ccQuick.setPadding(dp(11), 0, dp(11), 0);
+        ccQuick.setContentDescription("Subtitles");
+        ccQuick.setOnClickListener(v -> openChoices(1));
+        LinearLayout.LayoutParams ccLp = new LinearLayout.LayoutParams(-2, dp(34));
+        ccLp.leftMargin = dp(4);
+        top.addView(ccQuick, ccLp);
 
         // Center transport: rewind 10, play/pause, forward 10.
         LinearLayout center = new LinearLayout(a);
@@ -129,6 +136,11 @@ final class PlayerControls extends FrameLayout {
         rewind.setOnClickListener(v -> { send.accept("rewind"); bump(); });
         playPause = new Icon(a, Icon.PAUSE);
         playPause.setContentDescription("Pause");
+        GradientDrawable ppBg = new GradientDrawable();
+        ppBg.setShape(GradientDrawable.OVAL);
+        ppBg.setColor(0x38ffffff);
+        ppBg.setStroke(Math.max(1, dp(1)), 0x28ffffff);
+        playPause.setBackground(ppBg);
         playPause.setOnClickListener(v -> { send.accept("toggle"); bump(); });
         forward = new Icon(a, Icon.FORWARD);
         forward.setContentDescription("Forward 10 seconds");
