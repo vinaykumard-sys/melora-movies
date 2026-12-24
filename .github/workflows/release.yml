@@ -1,0 +1,125 @@
+name: Release Melora Movies
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (defaults to v<version> from AndroidManifest.xml)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Ensure Android SDK 35 build-tools & platform
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35" >/dev/null
+
+      - name: Prepare signing keystore (if MELORA_KEYSTORE_B64 secret is set)
+        env:
+          KEYSTORE_B64: ${{ secrets.MELORA_KEYSTORE_B64 }}
+        run: |
+          if [[ -n "$KEYSTORE_B64" ]]; then
+            echo "$KEYSTORE_B64" | base64 -d > /tmp/melora-release.keystore
+            echo "MELORA_MOBILE_KEYSTORE=/tmp/melora-release.keystore" >> "$GITHUB_ENV"
+            echo "MELORA_TV_KEYSTORE=/tmp/melora-release.keystore" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Android Mobile & TV APKs
+        run: |
+          bash freedooom-mobile/build.sh
+          bash freedooom/build.sh
+
+      - name: Build Desktop Linux tarball
+        working-directory: freedooom-desktop
+        run: |
+          npm ci
+          npm run linux
+
+      - name: Stage release artifacts, SHA256SUMS.txt & update.json
+        env:
+          REPO: ${{ github.repository }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/release-out"
+          mkdir -p "$OUT"
+          cp freedooom-mobile/build/melora-movies.apk "$OUT/melora-movies.apk"
+          cp freedooom/build/melora-movies-tv.apk "$OUT/melora-movies-tv.apk"
+          cp freedooom-desktop/build/melora-desktop-linux.tar.gz "$OUT/melora-desktop-linux.tar.gz"
+
+          VERSION="$(python3 -c 'import re, pathlib; m=re.search(r"android:versionName=\"([^\"]+)\"", pathlib.Path("freedooom/AndroidManifest.xml").read_text()); print(m.group(1))')"
+          VCODE="$(python3 -c 'import re, pathlib; m=re.search(r"android:versionCode=\"([0-9]+)\"", pathlib.Path("freedooom/AndroidManifest.xml").read_text()); print(m.group(1))')"
+          TAG="${GITHUB_REF_NAME:-}"
+          if [[ "$TAG" != v* ]]; then
+            TAG="${INPUT_TAG:-v${VERSION}}"
+          fi
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+          (cd "$OUT" && sha256sum melora-movies.apk melora-movies-tv.apk melora-desktop-linux.tar.gz > SHA256SUMS.txt)
+
+          node -e '
+            const fs = require("fs"), path = require("path"), crypto = require("crypto");
+            const [outDir, version, vcode, tag, repo] = process.argv.slice(1);
+            const base = `https://github.com/${repo}/releases/download/${tag}`;
+            const sha = f => crypto.createHash("sha256").update(fs.readFileSync(path.join(outDir, f))).digest("hex");
+            const manifest = {
+              version,
+              versionCode: Number(vcode),
+              notes: `Melora Movies ${tag} — Android Mobile, Android TV, and Linux Desktop release.`,
+              releaseUrl: `https://github.com/${repo}/releases/tag/${tag}`,
+              assets: {
+                "android-mobile": { url: `${base}/melora-movies.apk`, sha256: sha("melora-movies.apk") },
+                "android-tv": { url: `${base}/melora-movies-tv.apk`, sha256: sha("melora-movies-tv.apk") },
+                "linux": { url: `${base}/melora-desktop-linux.tar.gz`, sha256: sha("melora-desktop-linux.tar.gz") }
+              }
+            };
+            fs.writeFileSync(path.join(outDir, "update.json"), JSON.stringify(manifest, null, 2) + "\n");
+          ' "$OUT" "$VERSION" "$VCODE" "$TAG" "$REPO"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/release-out"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" \
+              "$OUT/melora-movies.apk" \
+              "$OUT/melora-movies-tv.apk" \
+              "$OUT/melora-desktop-linux.tar.gz" \
+              "$OUT/SHA256SUMS.txt" \
+              "$OUT/update.json" \
+              --clobber
+          else
+            gh release create "$RELEASE_TAG" \
+              "$OUT/melora-movies.apk" \
+              "$OUT/melora-movies-tv.apk" \
+              "$OUT/melora-desktop-linux.tar.gz" \
+              "$OUT/SHA256SUMS.txt" \
+              "$OUT/update.json" \
+              --title "Melora Movies $RELEASE_TAG" \
+              --notes "Melora Movies $RELEASE_TAG — Android Mobile (melora-movies.apk), Android TV (melora-movies-tv.apk), Desktop Linux (melora-desktop-linux.tar.gz), SHA-256 checksums, and OTA manifest (update.json)."
+          fi
