@@ -59,8 +59,8 @@ final class ActivityLog {
     private final String session = UUID.randomUUID().toString();
     private final Properties state = new Properties();
     // Two threads, so a slow upload never holds up getting events onto the disk.
-    private final ScheduledExecutorService uploader = thread("lagoon-activity-upload");
-    private final ExecutorService writer = thread("lagoon-activity");
+    private final ScheduledExecutorService uploader = thread("melora-activity-upload");
+    private final ExecutorService writer = thread("melora-activity");
     private final Queue<Map<String, Object>> unwritten = new ConcurrentLinkedQueue<>();
     private final AtomicInteger seq = new AtomicInteger();
     private int plays, currentEvents;

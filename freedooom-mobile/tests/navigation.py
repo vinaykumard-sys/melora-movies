@@ -79,7 +79,7 @@ with sync_playwright() as pw:
 
         # 2. Profile sheet opens cleanly from topbar
         page.locator('header .profile').click()
-        assert page.get_by_role('dialog', name='My Lagoon Movies').is_visible()
+        assert page.get_by_role('dialog', name='My Melora Movies').is_visible()
         page.locator('.scrim:not([hidden]) footer button').click()
 
         # 3. Hero Detail -> Preferred audio sheet (17 languages, cancel vs apply)

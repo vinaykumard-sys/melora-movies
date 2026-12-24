@@ -31,10 +31,10 @@ import java.util.concurrent.Executors;
  * verifies its SHA-256 digest, and launches Android's package installer.
  */
 final class AppUpdater {
-    private static final String TAG = "LagoonUpdater";
-    static final String FEED_URL = "https://github.com/lagoonitself/lagoon-movies/releases/latest/download/update.json";
-    private static final String ALLOWED_PREFIX = "https://github.com/lagoonitself/lagoon-movies/";
-    private static final String USER_AGENT = "LagoonMovies-Updater/1.0";
+    private static final String TAG = "MeloraUpdater";
+    static final String FEED_URL = "https://github.com/vinaykumard-sys/melora-movies/releases/latest/download/update.json";
+    private static final String ALLOWED_PREFIX = "https://github.com/vinaykumard-sys/melora-movies/";
+    private static final String USER_AGENT = "MeloraMovies-Updater/1.0";
 
     interface Listener {
         void onStateChanged(String statusJson);
@@ -46,7 +46,7 @@ final class AppUpdater {
     private final long currentVersionCode;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService exec = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "lagoon-updater");
+        Thread t = new Thread(r, "melora-updater");
         t.setDaemon(true);
         return t;
     });
@@ -226,7 +226,7 @@ final class AppUpdater {
         if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
             pendingInstallAfterPermission = true;
             state = "permission";
-            error = "Allow Lagoon Movies to install updates, then return.";
+            error = "Allow Melora Movies to install updates, then return.";
             notifyState();
             try {
                 Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -234,7 +234,7 @@ final class AppUpdater {
                 activity.startActivity(perm);
             } catch (Exception e) {
                 state = "error";
-                error = "Enable Install unknown apps for Lagoon Movies in Settings.";
+                error = "Enable Install unknown apps for Melora Movies in Settings.";
                 notifyState();
             }
             return;

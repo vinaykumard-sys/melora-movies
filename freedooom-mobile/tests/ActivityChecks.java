@@ -28,7 +28,7 @@ final class ActivityChecks {
         });
         server.start();
         String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/events";
-        File dir = Files.createTempDirectory("lagoon-activity").toFile();
+        File dir = Files.createTempDirectory("melora-activity").toFile();
 
         ActivityLog.initForTest(dir, url);
         assert ActivityLog.statusJson().contains("\"asked\":false");
