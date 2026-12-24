@@ -88,11 +88,11 @@ main>section{margin:0 0 3.2vh;position:relative;scroll-margin-top:3vh;contain:la
 main>section h2,.similar-host h2{margin-inline:var(--gutter)}
 .rail-sub{font-size:1.2vw;display:block;margin:.4vw var(--gutter) 0;color:var(--muted)}
 .strip{display:flex;position:relative;gap:var(--gap);padding:1.1vw 54vw 1.1vw var(--gutter);overflow-x:auto;overflow-y:hidden;overflow-anchor:none;scroll-padding-inline:var(--gutter);contain:layout style}
-.poster{position:relative;display:block;background:#161616;width:100%;min-width:0;aspect-ratio:2/3;overflow:hidden;border-radius:.6vw;text-align:left;color:#fff;border:1px solid #ffffff16;transition:none;contain:layout style paint}
-.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;background:#141414}
+.poster{position:relative;display:block;background:#171717;width:100%;min-width:0;aspect-ratio:2/3;overflow:hidden;border-radius:.7vw;text-align:left;color:#fff;border:1px solid #ffffff16;transition:transform 150ms var(--ease),box-shadow 150ms var(--ease),border-color 150ms var(--ease);contain:layout style paint}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;background:#141418;transition:opacity 200ms var(--ease)}
 .poster img.broken{display:none}
-.poster .fallback{position:absolute;inset:0;padding:1.1vw;display:grid;place-items:center;text-align:center;background:#1b1b1b;font-family:var(--font-display);font-weight:700;overflow-wrap:anywhere;font-size:1.55vw;letter-spacing:-.02em}
-.poster:focus,.category:focus{outline:.24vw solid #fff;outline-offset:.16vw;background:#181818;color:#fff;border-color:#ffffff33}
+.poster .fallback{position:absolute;inset:0;padding:1.1vw;display:grid;place-items:center;text-align:center;background:linear-gradient(120deg,#151518 30%,#212128 50%,#151518 70%);background-size:200% 100%;font-family:var(--font-display);font-weight:700;overflow-wrap:anywhere;font-size:1.55vw;letter-spacing:-.02em}
+.poster:focus,.category:focus{outline:.22vw solid #fff;outline-offset:.16vw;background:#1c1c22;color:#fff;border-color:#f20d2d;box-shadow:0 0 0 .38vw #f20d2d44,0 14px 32px #000b;transform:scale(1.03)}
 .poster .badge{position:absolute;bottom:.7vw;left:.62vw;max-width:calc(100% - 1.24vw);background:#0c0c0ce0;color:#fff;border-radius:.38vw;padding:.34em .62em;font-size:1.08vw;font-weight:600;line-height:1.22;font-variant-numeric:tabular-nums;border:1px solid #ffffff24}
 .prog{position:absolute;left:0;bottom:0;width:100%;height:.38vw;background:#ffffff40}
 .strip .poster{width:var(--tile);height:calc(var(--tile)*1.5);flex:none}
@@ -1437,14 +1437,14 @@ function select(name){
   saved.forEach(m=>poster(grid,m,mediaType(m)==='series'?'Series':''))
   if(!saved.length){
    el(p,'p','Add movies and shows with the + button on a title.')
-   button(el(p,'div','','row'),'Discover titles',()=>select('Discover')).focus()
+   button(el(p,'div','','row'),'Explore titles',()=>select('Explore')).focus()
    return
   }
  }else{
   const options=name==='Languages'?languages:name==='Genres'?genres:['Latest releases','Trending','Shows','Anime','Popular','Top rated']
   const used=new Set()
   grid.classList.add('categories');options.forEach(x=>category(grid,x,used))
-  if(name==='Discover')recentSection(p)
+  if(name==='Explore'||name==='Discover')recentSection(p)
  }
  ;(grid.firstChild||$('.current')).focus()
 }
@@ -2285,7 +2285,7 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
  $('.profile').onclick=openProfile
  const upPill=$('.update-pill');if(upPill)upPill.onclick=triggerAppUpdate
  fetch('/update/status').then(r=>r.ok?r.json():null).then(s=>{if(s)onUpdateState(s)}).catch(()=>{})
- for(const name of ['Search','Home','Discover','Languages','Genres','My list','Providers']){
+ for(const name of ['Search','Home','Explore','Languages','Genres','My list','Providers']){
   const b=button(nav,name,()=>select(name))
   b.dataset.tab=name
   if(name==='Search'){

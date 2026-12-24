@@ -1,11 +1,34 @@
-/* Desktop layer for the v9 library page: mouse hover states, rail arrows and the native overlays
-   (resolver, dialogs, toasts) that Android drew as native views. */
-.fd-desktop header button:hover:not(:focus):not(.current){background:#ffffff14;color:#fff}
-.fd-desktop .hero button:hover:not(:focus),.fd-desktop aside button:hover:not(:focus),.fd-desktop .page button:hover:not(:focus){filter:brightness(1.18)}
-.fd-desktop .poster:hover:not(:focus):not(.spot){box-shadow:0 0 0 .16vw #ffffffd0;z-index:1}
+/* Desktop layer for the v9 library page: dedicated sidebar, mouse hover states, rail arrows and native overlays */
+.fd-desktop header{position:fixed;inset:0 auto 0 0;z-index:10;width:220px;height:100vh;padding:22px 14px 18px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;background:#08080b;border-right:1px solid #ffffff12}
+.fd-desktop header:before{display:none}
+.fd-desktop .wordmark{position:static;order:-2;width:100%;height:auto;max-height:42px;margin:0 0 18px;padding:0 6px}
+.fd-desktop header button{position:static;width:100%;height:42px;padding:0 12px;border-radius:10px;justify-content:flex-start;gap:12px;font-size:14px;font-weight:600;color:#9a9aa4;transition:background-color 140ms,color 140ms,transform 140ms}
+.fd-desktop header button .icon{width:19px;height:19px;flex:none}
+.fd-desktop header button .sr-only{position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+.fd-desktop header button.search{width:100%;padding:0 12px}
+.fd-desktop header button.current:not(:focus){background:#f20d2d22;color:#fff;box-shadow:inset 3px 0 0 #f20d2d}
+.fd-desktop header button:hover:not(:focus):not(.current){background:#ffffff12;color:#fff}
+.fd-desktop header .update-pill{order:8;margin:auto 0 6px;height:36px;justify-content:center;background:#f20d2d;color:#fff}
+.fd-desktop header .profile{order:9;margin-top:auto;padding:0 10px;height:46px;border-radius:12px;background:#111115;border:1px solid #ffffff14;color:#fff}
+.fd-desktop header .profile .face{width:28px;height:28px;border-radius:50%}
+.fd-desktop header .profile .icon{width:14px;height:14px;margin-left:auto}
+.fd-desktop main,.fd-desktop aside{margin-left:220px;width:calc(100vw - 220px);padding-top:24px;scroll-behavior:smooth}
+.fd-desktop .hero{margin:0 32px 28px;min-height:56vh}
+.fd-desktop main>section h2,.fd-desktop .similar-host h2,.fd-desktop .rail-sub{margin-inline:32px}
+.fd-desktop .strip{padding-left:32px}
+.fd-desktop .page{padding:12px 32px 40px}
+@media (max-width:900px){
+ .fd-desktop header{width:72px;padding:16px 10px}
+ .fd-desktop .wordmark{display:none}
+ .fd-desktop header button span:not(.icon),.fd-desktop header .profile .icon,.fd-desktop header .profile .prof-lbl{display:none}
+ .fd-desktop header button{justify-content:center;padding:0}
+ .fd-desktop main,.fd-desktop aside{margin-left:72px;width:calc(100vw - 72px)}
+}
+.fd-desktop .hero button:hover:not(:focus),.fd-desktop aside button:hover:not(:focus),.fd-desktop .page button:hover:not(:focus){filter:brightness(1.16)}
+.fd-desktop .poster{transition:transform 160ms cubic-bezier(.2,0,0,1),box-shadow 160ms cubic-bezier(.2,0,0,1)}
+.fd-desktop .poster:hover:not(:focus):not(.spot){transform:translateY(-3px);box-shadow:0 0 0 2px #f20d2d,0 12px 26px #000a;z-index:1}
 .fd-desktop .poster:hover:not(:focus) img{filter:brightness(1.08)}
-.fd-desktop .grid button:hover:not(:focus),.fd-desktop .entries button:hover:not(:focus){box-shadow:0 0 0 .14vw #ffffffb0}
-.fd-desktop main,.fd-desktop aside{scroll-behavior:auto}
+.fd-desktop .grid button:hover:not(:focus),.fd-desktop .entries button:hover:not(:focus){box-shadow:0 0 0 2px #ffffffb0}
 
 .fd-rail-arrow{position:fixed;top:0;left:0;z-index:4;width:3.4vw;min-width:34px;display:none;align-items:center;justify-content:center;
  background:linear-gradient(90deg,#000000d0,#00000000);color:#fff;border:0;cursor:pointer;opacity:.85;transition:opacity 120ms;will-change:transform}

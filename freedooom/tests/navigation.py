@@ -395,7 +395,7 @@ with sync_playwright() as pw:
                 dict(releases[0],id='tt9999999',released='2001-01-01')]}
             page.route('**/streaming/*',lambda r: r.fulfill(json={'metas':feeds[r.request.url.split('/')[-1]]})
                        if r.request.url.split('/')[-1] in feeds else r.abort())
-            page.locator('header button', has_text='Discover').click()
+            page.locator('header button', has_text='Explore').click()
             page.wait_for_selector('.page section .poster')
             assert focus() == 'Latest releases'
             keys('Enter')

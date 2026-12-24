@@ -141,7 +141,15 @@ final class PlayerControls extends FrameLayout {
         ppBg.setColor(0x38ffffff);
         ppBg.setStroke(Math.max(1, dp(1)), 0x28ffffff);
         playPause.setBackground(ppBg);
-        playPause.setOnClickListener(v -> { send.accept("toggle"); bump(); });
+        playPause.setOnClickListener(v -> {
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(75).withEndAction(() ->
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(130).setInterpolator(TvUi.EASE).start()
+                ).start();
+            }
+            send.accept("toggle");
+            bump();
+        });
         forward = new Icon(a, Icon.FORWARD);
         forward.setContentDescription("Forward 10 seconds");
         forward.setOnClickListener(v -> { send.accept("forward"); bump(); });

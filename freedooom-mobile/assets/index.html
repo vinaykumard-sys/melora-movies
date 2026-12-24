@@ -286,7 +286,22 @@ aside>small:empty,.ep-host:empty,.similar-host:empty{display:none}
 .drawer footer div{font-variant-numeric:tabular-nums}
 @keyframes sheet{from{transform:translateY(36px);opacity:.6}}
 @keyframes fade{from{opacity:0}}
-@media(prefers-reduced-motion:no-preference){.scrim:not([hidden]){animation:fade 180ms var(--ease)}.scrim:not([hidden]) .drawer{animation:sheet 220ms var(--ease)}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes screenIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes detailIn{from{opacity:0;transform:translateY(22px)}}
+@media(prefers-reduced-motion:no-preference){
+ .scrim:not([hidden]){animation:fade 180ms var(--ease)}
+ .scrim:not([hidden]) .drawer{animation:sheet 220ms var(--ease)}
+ .page,.hero{animation:screenIn 240ms var(--ease)}
+ aside:not([hidden]){animation:detailIn 240ms var(--ease)}
+ .detail-panel:not([hidden]){animation:fade 180ms var(--ease)}
+ .poster .fallback{background:linear-gradient(110deg,#151518 30%,#222228 50%,#151518 70%);background-size:200% 100%;animation:shimmer 1.8s linear infinite}
+ .poster img{opacity:0;transition:opacity 240ms var(--ease),transform 260ms var(--ease)}
+ .poster img.ready{opacity:1}
+ .poster:active{transform:scale(.96);box-shadow:0 4px 12px #0008}
+ .hero .artwork img{transform:translate3d(0,var(--hero-y,0px),0);transition:opacity 320ms var(--ease)}
+ .timeline i,.prog i{transition:width 360ms var(--ease)}
+}
 
 /* Startup & Skeleton */
 .startup{min-height:70vh;display:grid;align-content:center;justify-items:center;gap:16px;text-align:center;padding:0 32px;color:var(--muted)}
@@ -2443,10 +2458,14 @@ function previewTile(b){
   root.scrollTop=Math.max(0,Math.round(hostTop-innerHeight*topRatio))
  }
 }
-let bodyScrolled=false
+let bodyScrolled=false,pTick=false
 main.addEventListener('scroll',()=>{
- const s=main.scrollTop>8
+ const st=main.scrollTop,s=st>8
  if(s!==bodyScrolled){bodyScrolled=s;document.body.classList.toggle('scrolled',s)}
+ if(!pTick&&tab==='Home'&&st<500){
+  pTick=true
+  requestAnimationFrame(()=>{pTick=false;const h=main.querySelector('.hero');if(h)h.style.setProperty('--hero-y',Math.min(40,Math.round(main.scrollTop*0.14))+'px')})
+ }
 },{passive:true})
 document.addEventListener('focusin',e=>{
  const b=e.target

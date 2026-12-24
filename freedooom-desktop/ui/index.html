@@ -378,7 +378,10 @@ const iconPaths={
  audio:'M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4',
  more:'M3 12h.1m8.9 0h.1m8.9 0h.1',
  down:'m5 9 7 7 7-7',back:'m11 4-8 8 8 8M4 12h17',
- dislike:'M6 4H3v10h3M6 14c4 0 6 6 6 8 4 0 3-4 2-8h6q2 0 1-3l-2-6q-.4-2-3-2H6Z'
+ dislike:'M6 4H3v10h3M6 14c4 0 6 6 6 8 4 0 3-4 2-8h6q2 0 1-3l-2-6q-.4-2-3-2H6Z',
+ home:'M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1Z',
+ discover:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3Z',
+ list:'M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.2L5 21V4.5a1 1 0 0 1 1-1Z'
 }
 function icon(parent,key){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -1446,14 +1449,14 @@ function select(name){
   saved.forEach(m=>poster(grid,m,mediaType(m)==='series'?'Series':''))
   if(!saved.length){
    el(p,'p','Add movies and shows with the + button on a title.')
-   button(el(p,'div','','row'),'Discover titles',()=>select('Discover')).focus()
+   button(el(p,'div','','row'),'Explore titles',()=>select('Explore')).focus()
    return
   }
  }else{
   const options=name==='Languages'?languages:name==='Genres'?genres:['Latest releases','Trending','Shows','Anime','Popular','Top rated']
   const used=new Set()
   grid.classList.add('categories');options.forEach(x=>category(grid,x,used))
-  if(name==='Discover')recentSection(p)
+  if(name==='Explore'||name==='Discover')recentSection(p)
  }
  ;(grid.firstChild||$('.current')).focus()
 }
@@ -2291,19 +2294,18 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
  films=data.map(m=>({...m,type:'movie'}))
  for(const m of films)if(m.poster?.startsWith('art/'))bundledPosters.add(getImdb(m).slice(2))
  icon($('.profile'),'down')
+ $('.profile').prepend(el(document.createElement('span'),'span','','prof-lbl'))
+ $('.profile .prof-lbl').textContent='Settings'
  $('.profile').onclick=openProfile
  const upPill=$('.update-pill');if(upPill)upPill.onclick=triggerAppUpdate
  fetch('/update/status').then(r=>r.ok?r.json():null).then(s=>{if(s)onUpdateState(s)}).catch(()=>{})
- for(const name of ['Search','Home','Discover','Languages','Genres','My list','Providers']){
-  const b=button(nav,name,()=>select(name))
+ const navIcons={Home:'home',Search:'search',Explore:'discover','My list':'list',Languages:'info',Genres:'more',Providers:'audio'}
+ for(const name of ['Home','Search','Explore','My list','Languages','Genres','Providers']){
+  const b=button(nav,'',()=>select(name))
   b.dataset.tab=name
-  if(name==='Search'){
-   b.textContent=''
-   b.setAttribute('aria-label','Search')
-   b.className='search'
-   el(b,'span','Search','sr-only')
-   icon(b,'search')
-  }
+  if(iconPaths[navIcons[name]])icon(b,navIcons[name])
+  el(b,'span',name)
+  if(name==='Search'){b.setAttribute('aria-label','Search');b.className='search'}
  }
  if(!localStorage.recSavedSyncedV1&&saved.length){
   localStorage.recSavedSyncedV1='1'
