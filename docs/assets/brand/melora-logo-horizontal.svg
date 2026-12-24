@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 120" fill="none">
+  <defs>
+    <linearGradient id="silver" x1="16" y1="20" x2="104" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#D9D9DF"/>
+      <stop offset="100%" stop-color="#8A8A96"/>
+    </linearGradient>
+    <linearGradient id="crimson" x1="28" y1="34" x2="102" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F20D2D"/>
+      <stop offset="100%" stop-color="#A60018"/>
+    </linearGradient>
+    <linearGradient id="word" x1="140" y1="24" x2="430" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D9D9DF"/>
+      <stop offset="100%" stop-color="#A0A0AC"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8,4) scale(0.88)">
+    <path d="M14 82C22 103 106 101 114 70" stroke="url(#crimson)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z" fill="url(#silver)"/>
+    <path d="M44 35H84V39H44Z" fill="#A60018"/>
+    <polygon points="64,23 68,28 64,33 60,28" fill="#F20D2D"/>
+    <path d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z" fill="url(#silver)"/>
+    <path d="M84 100L80 68L94 42L102 100Z" fill="url(#crimson)"/>
+    <polygon points="57,72 74,82 57,92" fill="#F20D2D" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+  <text x="142" y="64" fill="url(#word)" font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif" font-size="48" font-weight="800" letter-spacing="6">MELORA</text>
+  <line x1="144" y1="84" x2="188" y2="84" stroke="#F20D2D" stroke-width="2" stroke-linecap="round"/>
+  <text x="200" y="90" fill="#F20D2D" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="700" letter-spacing="12">MOVIES</text>
+  <line x1="362" y1="84" x2="406" y2="84" stroke="#F20D2D" stroke-width="2" stroke-linecap="round"/>
+</svg>

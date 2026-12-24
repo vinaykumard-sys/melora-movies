@@ -1,49 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#070709"/>
-      <stop offset="50%" stop-color="#11090d"/>
-      <stop offset="100%" stop-color="#060608"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050505"/>
+      <stop offset="55%" stop-color="#111111"/>
+      <stop offset="100%" stop-color="#050505"/>
     </linearGradient>
-    <radialGradient id="glow-primary" cx="50%" cy="46%" r="52%">
-      <stop offset="0%" stop-color="#e50914" stop-opacity="0.24"/>
-      <stop offset="55%" stop-color="#9b0d1b" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#070709" stop-opacity="0"/>
+    <radialGradient id="glow" cx="26%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#F20D2D" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#050505" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glow-accent" cx="50%" cy="18%" r="40%">
-      <stop offset="0%" stop-color="#f5c451" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#070709" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="wordmark-grad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#d4d4d8"/>
+    <linearGradient id="silver" x1="160" y1="50" x2="290" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D9D9DF"/>
+      <stop offset="100%" stop-color="#8A8A96"/>
     </linearGradient>
-    <linearGradient id="accent-line" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#e50914" stop-opacity="0"/>
-      <stop offset="30%" stop-color="#e50914" stop-opacity="0.9"/>
-      <stop offset="50%" stop-color="#ff4d58" stop-opacity="1"/>
-      <stop offset="70%" stop-color="#e50914" stop-opacity="0.9"/>
-      <stop offset="100%" stop-color="#e50914" stop-opacity="0"/>
+    <linearGradient id="crimson" x1="180" y1="70" x2="290" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F20D2D"/>
+      <stop offset="100%" stop-color="#A60018"/>
     </linearGradient>
   </defs>
+  <rect width="1200" height="300" rx="20" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="20" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1199" height="299" rx="19.5" stroke="#FFFFFF" stroke-opacity="0.08"/>
 
-  <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
-  <rect width="1200" height="320" rx="20" fill="url(#glow-primary)"/>
-  <rect width="1200" height="320" rx="20" fill="url(#glow-accent)"/>
-  <rect x="1" y="1" width="1198" height="318" rx="19" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1.5"/>
-
-  <text x="600" y="64" text-anchor="middle" fill="#ff6b72" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="4.8">ANDROID TV · MOBILE · MACOS · WINDOWS · LINUX</text>
-
-  <!-- Minimalist cinema play emblem + MELORA MOVIES wordmark -->
-  <g transform="translate(262 98)">
-    <rect x="0" y="6" width="54" height="54" rx="14" fill="#181216" stroke="#e50914" stroke-opacity="0.55" stroke-width="1.5"/>
-    <path d="M21 20 L40 33 L21 46 Z" fill="#e50914"/>
-    <text x="74" y="48" fill="url(#wordmark-grad)" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="52" font-weight="800" letter-spacing="5.5">MELORA <tspan fill="#e50914">MOVIES</tspan></text>
+  <!-- Official Crowned M + Play + Filmstrip Emblem -->
+  <g transform="translate(150, 32) scale(1.85)">
+    <path d="M14 82C22 103 106 101 114 70" stroke="url(#crimson)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M18 87C32 103 98 100 110 76" stroke="#D9D9DF" stroke-width="1.4" stroke-dasharray="4 5" stroke-linecap="round" opacity="0.6"/>
+    <path d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z" fill="url(#silver)"/>
+    <path d="M44 35H84V39H44Z" fill="#A60018"/>
+    <polygon points="64,23 68,28 64,33 60,28" fill="#F20D2D"/>
+    <path d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z" fill="url(#silver)"/>
+    <path d="M84 100L80 68L94 42L102 100Z" fill="url(#crimson)"/>
+    <polygon points="57,72 74,82 57,92" fill="#F20D2D" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
   </g>
 
-  <rect x="330" y="182" width="540" height="2" rx="1" fill="url(#accent-line)"/>
-
-  <text x="600" y="220" text-anchor="middle" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="20" font-weight="600" letter-spacing="0.8">Cinema &amp; Movie Discovery Platform</text>
-
-  <text x="600" y="260" text-anchor="middle" fill="#9ca3af" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="400" letter-spacing="0.4">Smooth Hardware Playback · Parallel Range Streaming · On-Device ML Discovery</text>
+  <!-- Metallic Silver MELORA + Spaced Crimson MOVIES -->
+  <text x="430" y="142" fill="#D9D9DF" font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif" font-size="76" font-weight="800" letter-spacing="10">MELORA</text>
+  <line x1="432" y1="172" x2="500" y2="172" stroke="#F20D2D" stroke-width="3" stroke-linecap="round"/>
+  <text x="516" y="180" fill="#F20D2D" font-family="Inter, system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="16">MOVIES</text>
+  <line x1="760" y1="172" x2="828" y2="172" stroke="#F20D2D" stroke-width="3" stroke-linecap="round"/>
+  <text x="432" y="226" fill="#9A9AA4" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="500" letter-spacing="4">STREAM  ·  DISCOVER  ·  ENJOY</text>
 </svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="silver" x1="20" y1="28" x2="108" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#D9D9DF"/>
+      <stop offset="100%" stop-color="#8A8A96"/>
+    </linearGradient>
+    <linearGradient id="crimson" x1="32" y1="40" x2="104" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F20D2D"/>
+      <stop offset="100%" stop-color="#A60018"/>
+    </linearGradient>
+  </defs>
+  <!-- Sweeping filmstrip arc -->
+  <path d="M14 82C22 103 106 101 114 70" stroke="url(#crimson)" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+  <path d="M18 87C32 103 98 100 110 76" stroke="#D9D9DF" stroke-width="1.5" stroke-dasharray="4 5" stroke-linecap="round" opacity="0.65"/>
+  <!-- Crown above M -->
+  <path d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z" fill="url(#silver)"/>
+  <path d="M44 35H84V39H44Z" fill="#A60018"/>
+  <polygon points="64,23 68,28 64,33 60,28" fill="#F20D2D"/>
+  <!-- Metallic M body -->
+  <path d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z" fill="url(#silver)"/>
+  <!-- Crimson right & inner accent -->
+  <path d="M84 100L80 68L94 42L102 100Z" fill="url(#crimson)"/>
+  <path d="M26 100L34 42L48 68L44 100Z" fill="url(#crimson)" opacity="0.35"/>
+  <!-- Integrated play triangle -->
+  <polygon points="57,72 74,82 57,92" fill="#F20D2D" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>

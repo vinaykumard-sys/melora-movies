@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 140" fill="none">
+  <rect width="460" height="140" rx="18" fill="#050505"/>
+  <g transform="translate(18,14) scale(0.88)">
+    <path d="M14 82C22 103 106 101 114 70" stroke="#F20D2D" stroke-width="5" stroke-linecap="round"/>
+    <path d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z" fill="#D9D9DF"/>
+    <path d="M44 35H84V39H44Z" fill="#A60018"/>
+    <polygon points="64,23 68,28 64,33 60,28" fill="#F20D2D"/>
+    <path d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z" fill="#D9D9DF"/>
+    <path d="M84 100L80 68L94 42L102 100Z" fill="#F20D2D"/>
+    <polygon points="57,72 74,82 57,92" fill="#F20D2D" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+  <text x="152" y="74" fill="#D9D9DF" font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif" font-size="48" font-weight="800" letter-spacing="6">MELORA</text>
+  <line x1="154" y1="94" x2="198" y2="94" stroke="#F20D2D" stroke-width="2" stroke-linecap="round"/>
+  <text x="210" y="100" fill="#F20D2D" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="700" letter-spacing="12">MOVIES</text>
+  <line x1="372" y1="94" x2="416" y2="94" stroke="#F20D2D" stroke-width="2" stroke-linecap="round"/>
+</svg>
