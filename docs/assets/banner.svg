@@ -1,37 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0b0b0c"/>
-      <stop offset="55%" stop-color="#14090b"/>
-      <stop offset="100%" stop-color="#080809"/>
+      <stop offset="0%" stop-color="#070709"/>
+      <stop offset="50%" stop-color="#11090d"/>
+      <stop offset="100%" stop-color="#060608"/>
     </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="44%" r="48%">
-      <stop offset="0%" stop-color="#e50914" stop-opacity="0.28"/>
-      <stop offset="60%" stop-color="#e50914" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#e50914" stop-opacity="0"/>
+    <radialGradient id="glow-primary" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#e50914" stop-opacity="0.24"/>
+      <stop offset="55%" stop-color="#9b0d1b" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#070709" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="wm-arc">
-      <path d="M0 0H156V46Q78 39.8 0 46Z"/>
-    </clipPath>
+    <radialGradient id="glow-accent" cx="50%" cy="18%" r="40%">
+      <stop offset="0%" stop-color="#f5c451" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#070709" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wordmark-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#d4d4d8"/>
+    </linearGradient>
+    <linearGradient id="accent-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e50914" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#e50914" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#ff4d58" stop-opacity="1"/>
+      <stop offset="70%" stop-color="#e50914" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#e50914" stop-opacity="0"/>
+    </linearGradient>
   </defs>
+
   <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
-  <rect width="1200" height="320" rx="20" fill="url(#glow)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glow-primary)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glow-accent)"/>
   <rect x="1" y="1" width="1198" height="318" rx="19" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1.5"/>
 
-  <text x="600" y="68" text-anchor="middle" fill="#ff6b72" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" font-weight="700" letter-spacing="4.5">ANDROID TV · MOBILE · WINDOWS · LINUX</text>
+  <text x="600" y="64" text-anchor="middle" fill="#ff6b72" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="4.8">ANDROID TV · MOBILE · MACOS · WINDOWS · LINUX</text>
 
-  <g transform="translate(412 92) scale(2.41)">
-    <g clip-path="url(#wm-arc)" fill="#e50914" fill-rule="evenodd">
-      <path d="M0 0H6.8V38.8H18.5V46H0Z"/>
-      <path d="M29.5 0H38.5L46.8 46H39.8L38.2 35.4H29.8L28.2 46H21.2ZM30.8 29.2H37.2L34 8.8Z"/>
-      <path d="M50 11.5C50 3.6 54.1 0 61.5 0C68.6 0 72.8 3.6 72.8 11.2V15.4H66.2V11.6C66.2 8 64.6 6.2 61.5 6.2C58.3 6.2 56.6 8 56.6 11.8V33.6C56.6 37.2 58.3 39 61.6 39C64.8 39 66.4 37.2 66.4 33.6V27.6H61.2V21.6H73V34.5C73 42.4 68.7 46 61.5 46C54.1 46 50 42.4 50 34.5Z"/>
-      <path d="M77.5 11.5C77.5 3.6 81.6 0 88.8 0C96 0 100.1 3.6 100.1 11.5V34.5C100.1 42.4 96 46 88.8 46C81.6 46 77.5 42.4 77.5 34.5ZM84.1 11.8V33C84.1 36.6 85.7 38.2 88.8 38.2C91.9 38.2 93.5 36.6 93.5 33V11.8C93.5 8 91.9 6.2 88.8 6.2C85.7 6.2 84.1 8 84.1 11.8Z"/>
-      <path d="M104.5 11.5C104.5 3.6 108.6 0 115.8 0C123 0 127.1 3.6 127.1 11.5V34.5C127.1 42.4 123 46 115.8 46C108.6 46 104.5 42.4 104.5 34.5ZM111.1 11.8V33.6C111.1 37.2 112.7 38.8 115.8 38.8C118.9 38.8 120.5 37.2 120.5 33.6V11.8C120.5 8 118.9 6.2 115.8 6.2C112.7 6.2 111.1 8 111.1 11.8Z"/>
-      <path d="M131.5 0H138.3L148.9 28.4V0H155.5V46H148.7L138.1 17.6V46H131.5Z"/>
-    </g>
+  <!-- Minimalist cinema play emblem + MELORA MOVIES wordmark -->
+  <g transform="translate(262 98)">
+    <rect x="0" y="6" width="54" height="54" rx="14" fill="#181216" stroke="#e50914" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M21 20 L40 33 L21 46 Z" fill="#e50914"/>
+    <text x="74" y="48" fill="url(#wordmark-grad)" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="52" font-weight="800" letter-spacing="5.5">MELORA <tspan fill="#e50914">MOVIES</tspan></text>
   </g>
 
-  <text x="600" y="242" text-anchor="middle" fill="#e5e5e5" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="18" font-weight="500">4K cinema on every screen — parallel range streaming, on-device ML discovery &amp; native hardware playback</text>
+  <rect x="330" y="182" width="540" height="2" rx="1" fill="url(#accent-line)"/>
 
-  <text x="600" y="280" text-anchor="middle" fill="#8b8b90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">built with questionable amounts of love &amp; caffeine by Anil (@lagoonitself)</text>
+  <text x="600" y="220" text-anchor="middle" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="20" font-weight="600" letter-spacing="0.8">Cinema &amp; Movie Discovery Platform</text>
+
+  <text x="600" y="260" text-anchor="middle" fill="#9ca3af" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="400" letter-spacing="0.4">Smooth Hardware Playback · Parallel Range Streaming · On-Device ML Discovery</text>
 </svg>

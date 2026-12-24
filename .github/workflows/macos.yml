@@ -1,4 +1,4 @@
-name: Build macOS DMG
+name: Build Melora Movies macOS DMG
 
 on:
   workflow_dispatch:
@@ -44,14 +44,14 @@ jobs:
 
       - name: Compute SHA-256
         working-directory: freedooom-desktop/dist
-        run: shasum -a 256 "Lagoon-Movies-${{ matrix.arch }}.dmg" | tee "Lagoon-Movies-${{ matrix.arch }}.dmg.sha256"
+        run: shasum -a 256 "Melora-Movies-${{ matrix.arch }}.dmg" | tee "Melora-Movies-${{ matrix.arch }}.dmg.sha256"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: lagoon-movies-macos-${{ matrix.arch }}
+          name: melora-movies-macos-${{ matrix.arch }}
           path: |
-            freedooom-desktop/dist/Lagoon-Movies-${{ matrix.arch }}.dmg
-            freedooom-desktop/dist/Lagoon-Movies-${{ matrix.arch }}.dmg.sha256
+            freedooom-desktop/dist/Melora-Movies-${{ matrix.arch }}.dmg
+            freedooom-desktop/dist/Melora-Movies-${{ matrix.arch }}.dmg.sha256
 
       - name: Attach DMG and update release manifest
         if: ${{ inputs.release_tag != '' }}
@@ -62,7 +62,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          DMG="freedooom-desktop/dist/Lagoon-Movies-${ARCH}.dmg"
+          DMG="freedooom-desktop/dist/Melora-Movies-${ARCH}.dmg"
           SHA="$(shasum -a 256 "$DMG" | awk '{print $1}')"
           gh release upload "$TAG" "$DMG" --clobber
           WORK="$(mktemp -d)"
@@ -75,12 +75,12 @@ jobs:
               m.assets = m.assets || {};
               m.assets[key] = { url, sha256 };
               fs.writeFileSync(file, JSON.stringify(m, null, 2) + "\n");
-            ' "$WORK/update.json" "macos-${ARCH}" "https://github.com/${REPO}/releases/download/${TAG}/Lagoon-Movies-${ARCH}.dmg" "$SHA"
+            ' "$WORK/update.json" "macos-${ARCH}" "https://github.com/${REPO}/releases/download/${TAG}/Melora-Movies-${ARCH}.dmg" "$SHA"
             gh release upload "$TAG" "$WORK/update.json" --clobber
           fi
           if [[ -f "$WORK/SHA256SUMS.txt" ]]; then
-            grep -v "Lagoon-Movies-${ARCH}.dmg" "$WORK/SHA256SUMS.txt" > "$WORK/SHA256SUMS.new" || true
-            printf '%s  Lagoon-Movies-%s.dmg\n' "$SHA" "$ARCH" >> "$WORK/SHA256SUMS.new"
+            grep -v "Melora-Movies-${ARCH}.dmg" "$WORK/SHA256SUMS.txt" > "$WORK/SHA256SUMS.new" || true
+            printf '%s  Melora-Movies-%s.dmg\n' "$SHA" "$ARCH" >> "$WORK/SHA256SUMS.new"
             mv "$WORK/SHA256SUMS.new" "$WORK/SHA256SUMS.txt"
             gh release upload "$TAG" "$WORK/SHA256SUMS.txt" --clobber
           fi
