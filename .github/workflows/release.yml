@@ -137,6 +137,9 @@ jobs:
     needs: release
     runs-on: windows-latest
     steps:
+      - name: Preserve LF line endings for engine checksums
+        shell: bash
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
