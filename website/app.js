@@ -191,9 +191,79 @@
     }
   }
 
+  const TOUR_META = [
+    { title: 'Android TV · 10-Foot Cinema Home', badge: 'D-Pad Ready' },
+    { title: 'Android TV · Movie Details & Tracks', badge: 'Multi-Audio & Subtitles' },
+    { title: 'Laptop & Desktop · Wide Cinema UI', badge: 'Native mpv Player' },
+    { title: 'Android Mobile · Pocket Cinema', badge: '6-Char TV Pairing' }
+  ];
+
+  function initShowcaseTour() {
+    const slides = document.querySelectorAll('[data-tour-slide]');
+    const btns = document.querySelectorAll('[data-tour-btn]');
+    const titleEl = document.getElementById('tour-caption-title');
+    const badgeEl = document.getElementById('tour-caption-badge');
+    if (!slides.length || !btns.length) return;
+    let idx = 0;
+    let timer = null;
+
+    function show(n) {
+      idx = n % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      btns.forEach((b, i) => {
+        b.classList.remove('active');
+        void b.offsetWidth;
+        b.classList.toggle('active', i === idx);
+      });
+      if (titleEl) titleEl.textContent = TOUR_META[idx].title;
+      if (badgeEl) badgeEl.textContent = TOUR_META[idx].badge;
+    }
+
+    function start() {
+      clearInterval(timer);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      timer = setInterval(() => show((idx + 1) % slides.length), 4500);
+    }
+
+    btns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        show(Number(btn.getAttribute('data-tour-btn')) || 0);
+        start();
+      });
+    });
+    start();
+  }
+
+  function initScrollAnimations() {
+    const bar = document.getElementById('scroll-progress');
+    if (bar) {
+      window.addEventListener('scroll', () => {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - doc.clientHeight;
+        bar.style.width = (max > 0 ? (doc.scrollTop / max) * 100 : 0) + '%';
+      }, { passive: true });
+    }
+    const items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      items.forEach(el => el.classList.add('in-view'));
+      return;
+    }
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('in-view');
+          obs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    items.forEach(el => obs.observe(el));
+  }
+
   async function init() {
     initTabs();
     initMobileNav();
+    initShowcaseTour();
+    initScrollAnimations();
     const suggested = detectVisitorPlatform();
 
     let fallback = null;

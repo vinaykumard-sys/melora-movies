@@ -9,12 +9,14 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+  <div class="cinema-backdrop" aria-hidden="true"></div>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
     <div class="container nav-row">
       <a class="brand" href="#home" aria-label="MELORA MOVIES Home">
-        <img src="./assets/melora-icon.png" alt="Melora Movies emblem" width="38" height="38">
+        <img src="./assets/melora-icon.webp" alt="Melora Movies emblem" width="38" height="38" decoding="async">
         <span class="brand-text">
           <strong>MELORA</strong>
           <span>MOVIES</span>
@@ -22,17 +24,17 @@
       </a>
       <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
       <nav id="nav-links" class="nav-links" aria-label="Primary navigation">
+        <a href="#showcase">App Tour</a>
         <a href="#downloads">Download</a>
         <a href="#features">Features</a>
         <a href="#releases">What's New</a>
         <a href="#install-guides">Install Guides</a>
-        <a href="#faq">FAQ &amp; Legal</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <!-- 1. Home Hero -->
+    <!-- 1. Cinematic Hero -->
     <section id="home" class="hero">
       <div class="container hero-grid">
         <div>
@@ -44,25 +46,99 @@
           </p>
           <div class="hero-actions">
             <a id="hero-primary-download" class="btn btn-primary" href="#downloads">One-Click Download</a>
-            <a class="btn btn-secondary" href="#downloads">Choose Device</a>
+            <a class="btn btn-secondary" href="#showcase">Watch App Tour</a>
           </div>
           <div class="device-pills" aria-label="Quick device download shortcuts">
             <a class="pill-link" href="#downloads" data-jump-device="phone">Phone (Android)</a>
             <a class="pill-link" href="#downloads" data-jump-device="tv">Android TV</a>
-            <a class="pill-link" href="#downloads" data-jump-device="laptop">Laptop / Desktop</a>
+            <a class="pill-link" href="#downloads" data-jump-device="laptop">Windows / Mac / Linux</a>
           </div>
           <p id="hero-release-meta" class="hero-meta">Preparing direct downloads…</p>
         </div>
 
         <div class="device-stage" aria-label="Melora Movies across Android TV, Desktop, and Mobile">
-          <div class="tv-frame">
-            <img src="./assets/screenshot-tv-home.png" alt="Melora Movies Android TV 10-foot interface" loading="eager">
+          <div class="device-frame tv-frame">
+            <img src="./assets/screenshot-tv-home.webp" alt="Melora Movies Android TV 10-foot interface" decoding="async" loading="eager">
           </div>
-          <div class="laptop-float">
-            <img src="./assets/screenshot-desktop-home.png" alt="Melora Movies Desktop application" loading="eager">
+          <div class="device-frame laptop-float">
+            <img src="./assets/screenshot-desktop-home.webp" alt="Melora Movies Desktop application" decoding="async" loading="eager">
           </div>
-          <div class="phone-float">
-            <img src="./assets/screenshot-mobile-home.png" alt="Melora Movies Android Mobile interface" loading="eager">
+          <div class="device-frame phone-float">
+            <img src="./assets/screenshot-mobile-home.webp" alt="Melora Movies Android Mobile interface" decoding="async" loading="eager">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filmstrip Reel -->
+    <div class="filmstrip-wrap" aria-hidden="true">
+      <div class="filmstrip-track">
+        <span class="reel-item"><span class="reel-dot"></span>4K Adaptive Streaming</span>
+        <span class="reel-item"><span class="reel-dot"></span>ExoPlayer + Native mpv</span>
+        <span class="reel-item"><span class="reel-dot"></span>6-Char Android TV Pairing</span>
+        <span class="reel-item"><span class="reel-dot"></span>Multi-Audio &amp; Subtitles</span>
+        <span class="reel-item"><span class="reel-dot"></span>On-Device Discovery</span>
+        <span class="reel-item"><span class="reel-dot"></span>Zero Account Required</span>
+        <span class="reel-item"><span class="reel-dot"></span>4K Adaptive Streaming</span>
+        <span class="reel-item"><span class="reel-dot"></span>ExoPlayer + Native mpv</span>
+        <span class="reel-item"><span class="reel-dot"></span>6-Char Android TV Pairing</span>
+        <span class="reel-item"><span class="reel-dot"></span>Multi-Audio &amp; Subtitles</span>
+        <span class="reel-item"><span class="reel-dot"></span>On-Device Discovery</span>
+        <span class="reel-item"><span class="reel-dot"></span>Zero Account Required</span>
+      </div>
+    </div>
+
+    <!-- Interactive Animated App Tour -->
+    <section id="showcase" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <h2>Inside MELORA MOVIES</h2>
+            <p>Explore the real Phone, Android TV, and Laptop interfaces in action.</p>
+          </div>
+        </div>
+
+        <div class="tour-shell reveal">
+          <div class="tour-screen">
+            <div class="tour-slide active" data-tour-slide="0">
+              <img src="./assets/screenshot-tv-home.webp" alt="Melora Movies Android TV Home" decoding="async">
+            </div>
+            <div class="tour-slide" data-tour-slide="1">
+              <img src="./assets/screenshot-tv-detail.webp" alt="Melora Movies Android TV Details" decoding="async">
+            </div>
+            <div class="tour-slide" data-tour-slide="2">
+              <img src="./assets/screenshot-desktop-home.webp" alt="Melora Movies Desktop Cinema" decoding="async">
+            </div>
+            <div class="tour-slide portrait" data-tour-slide="3">
+              <img src="./assets/screenshot-mobile-home.webp" alt="Melora Movies Android Mobile" decoding="async">
+            </div>
+            <div class="tour-caption-bar">
+              <strong id="tour-caption-title">Android TV · 10-Foot Cinema Home</strong>
+              <span id="tour-caption-badge">D-Pad Ready</span>
+            </div>
+          </div>
+
+          <div class="tour-steps" role="tablist" aria-label="App Tour Slides">
+            <button class="tour-step active" type="button" data-tour-btn="0">
+              <h4>1. Android TV Home</h4>
+              <p>Full-bleed hero artwork, Continue Watching, and smooth D-pad focus rings.</p>
+              <div class="tour-progress"><div class="tour-progress-bar"></div></div>
+            </button>
+            <button class="tour-step" type="button" data-tour-btn="1">
+              <h4>2. Movie Details &amp; Tracks</h4>
+              <p>Instant play/resume, audio language selection, subtitles, and related titles.</p>
+              <div class="tour-progress"><div class="tour-progress-bar"></div></div>
+            </button>
+            <button class="tour-step" type="button" data-tour-btn="2">
+              <h4>3. Laptop &amp; Desktop App</h4>
+              <p>Sidebar navigation, keyboard shortcuts, and hardware-accelerated mpv playback.</p>
+              <div class="tour-progress"><div class="tour-progress-bar"></div></div>
+            </button>
+            <button class="tour-step" type="button" data-tour-btn="3">
+              <h4>4. Android Mobile</h4>
+              <p>Responsive cinema cards, quick search, and 6-char TV pairing from your phone.</p>
+              <div class="tour-progress"><div class="tour-progress-bar"></div></div>
+            </button>
           </div>
         </div>
       </div>
@@ -71,10 +147,10 @@
     <!-- 2. One-Click Downloads -->
     <section id="downloads" class="section">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal">
           <div>
             <h2>One-Click Downloads</h2>
-            <p>Select your device below and click once to download the installer or APK directly.</p>
+            <p>Pick your device and click once to download the installer or APK directly.</p>
           </div>
           <div class="tabs" role="tablist" aria-label="Filter downloads by device" style="margin-bottom:0">
             <button class="tab-btn" role="tab" aria-selected="true" data-device-filter="all" type="button">All Devices</button>
@@ -87,70 +163,55 @@
       </div>
     </section>
 
-    <!-- 3. Features + Real App Previews -->
+    <!-- 3. Features -->
     <section id="features" class="section">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal">
           <div>
             <h2>Built for Real Cinema Playback</h2>
             <p>Every capability listed here is implemented in the Melora Movies Android, Android TV, and Desktop apps.</p>
           </div>
         </div>
 
-        <div class="grid-3" style="margin-bottom: 28px;">
-          <article class="card">
+        <div class="grid-3">
+          <article class="card reveal">
             <span class="badge accent">Playback Engine</span>
             <h3>ExoPlayer &amp; Native mpv</h3>
             <p>Hardware-accelerated playback with parallel range streaming, adaptive quality selection, multi-track audio preference, and full subtitle support.</p>
           </article>
-          <article class="card">
+          <article class="card reveal">
             <span class="badge accent">Discovery</span>
             <h3>On-Device Recommendations</h3>
             <p>Fast catalog search, genre and language exploration, and on-device recommendations without tracking your viewing habits.</p>
           </article>
-          <article class="card">
+          <article class="card reveal">
             <span class="badge accent">Continuity</span>
             <h3>Optional Cross-Device Sync</h3>
             <p>Works 100% locally with zero account required. Sign in optionally via Supabase or pair your TV with a 6-character code to sync Continue Watching and My List.</p>
           </article>
-          <article class="card">
+          <article class="card reveal">
             <span class="badge">10-Foot TV UI</span>
             <h3>Android TV D-Pad Experience</h3>
             <p>Dedicated television layout built for remote controls, clear focus rings, predictable row navigation, and smooth hero transitions.</p>
           </article>
-          <article class="card">
+          <article class="card reveal">
             <span class="badge">Desktop</span>
             <h3>Keyboard &amp; Mouse Ready</h3>
             <p>Dedicated Desktop shell with persistent sidebar navigation, responsive window sizing, fullscreen playback, and keyboard shortcuts.</p>
           </article>
-          <article class="card">
+          <article class="card reveal">
             <span class="badge">Verified Updates</span>
             <h3>In-App Auto Updater</h3>
             <p>In-app update checks verify official release packages automatically before installing an upgrade, keeping your watch history and list intact.</p>
           </article>
         </div>
-
-        <div class="preview-grid">
-          <figure class="preview-card">
-            <img src="./assets/screenshot-mobile-home.png" alt="Melora Movies Mobile home screen" loading="lazy">
-            <figcaption><strong>Android Mobile:</strong> Cinematic hero, Continue Watching, and bottom navigation.</figcaption>
-          </figure>
-          <figure class="preview-card">
-            <img src="./assets/screenshot-tv-detail.png" alt="Melora Movies Android TV movie details screen" loading="lazy">
-            <figcaption><strong>Android TV:</strong> 10-foot Movie Details with D-pad focus and track selection.</figcaption>
-          </figure>
-          <figure class="preview-card">
-            <img src="./assets/screenshot-desktop-home.png" alt="Melora Movies Desktop home screen" loading="lazy">
-            <figcaption><strong>Desktop:</strong> Wide cinema canvas with sidebar navigation and mpv playback.</figcaption>
-          </figure>
-        </div>
       </div>
     </section>
 
-    <!-- 4. Release Notes & Version History -->
+    <!-- 4. Release Notes -->
     <section id="releases" class="section">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal">
           <div>
             <h2>What's New</h2>
             <p>Recent updates and improvements across Phone, Android TV, and Desktop.</p>
@@ -163,7 +224,7 @@
     <!-- 5. Installation Guides -->
     <section id="install-guides" class="section">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal">
           <div>
             <h2>Installation Guides</h2>
             <p>Quick setup steps after downloading your app.</p>
@@ -207,16 +268,16 @@
         <div class="guide-panel" data-guide-panel="windows" hidden>
           <h3>Windows 10 / 11 (x64)</h3>
           <ol>
-            <li>Windows one-click installer (<code>Melora-Setup.exe</code>) is marked <em>Coming soon</em> while automated Windows signing is finalized.</li>
-            <li>You can build it locally on Windows using <code>npm run windows</code> inside <code>freedooom-desktop/</code>.</li>
+            <li>Download <code>Melora-Setup.exe</code> once the automated Windows build finishes attaching to the release.</li>
+            <li>Run the installer and launch <strong>Melora Movies</strong> from the Start Menu.</li>
           </ol>
         </div>
 
         <div class="guide-panel" data-guide-panel="macos" hidden>
           <h3>macOS 12+ (Apple Silicon &amp; Intel)</h3>
           <ol>
-            <li>macOS disk image (<code>Melora-Movies-arm64.dmg</code>) is marked <em>Coming soon</em> until a signed macOS build is attached.</li>
-            <li>You can build it locally on a Mac using <code>npm run mac</code> inside <code>freedooom-desktop/</code>.</li>
+            <li>Download <code>Melora-Movies-arm64.dmg</code> (M1–M4) or <code>Melora-Movies-x64.dmg</code> (Intel) once attached to the release.</li>
+            <li>Open the disk image and drag <strong>Melora Movies</strong> into Applications.</li>
           </ol>
         </div>
       </div>
@@ -225,7 +286,7 @@
     <!-- 6. FAQ, Support, Privacy & Terms -->
     <section id="faq" class="section">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal">
           <div>
             <h2>FAQ, Support &amp; Policies</h2>
             <p>Answers on local privacy, optional sync, and troubleshooting.</p>
@@ -254,18 +315,18 @@
     <!-- 7. Open-Source Notices & Content Rights -->
     <section id="notices" class="section">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal">
           <div>
             <h2>Open-Source Notices &amp; Content Rights</h2>
             <p>Upstream attribution and third-party software acknowledgements.</p>
           </div>
         </div>
         <div class="grid-2">
-          <article class="card">
+          <article class="card reveal">
             <h3>Upstream Attribution</h3>
             <p>MELORA MOVIES is built upon the open-source <a href="https://github.com/lagoonitself/lagoon-movies" target="_blank" rel="noopener">Lagoon Movies</a> foundation, preserving all required upstream copyright notices, third-party licenses (AndroidX Media3/ExoPlayer, mpv, Electron), and open-source attributions.</p>
           </article>
-          <article class="card">
+          <article class="card reveal">
             <h3>Content-Rights Notice</h3>
             <p>MELORA MOVIES does not host, upload, or distribute copyrighted video files and does not bypass DRM or access controls. Users are responsible for ensuring they have the legal right to access any third-party media sources they configure.</p>
           </article>
