@@ -37,7 +37,13 @@
         "macos-arm64": {
           "name": "Melora-Movies-arm64.dmg",
           "url": null,
-          "minOs": "macOS 12+ (Apple Silicon / Intel)",
+          "minOs": "macOS 12+ (Apple Silicon)",
+          "sizeLabel": "Coming soon"
+        },
+        "macos-x64": {
+          "name": "Melora-Movies-x64.dmg",
+          "url": null,
+          "minOs": "macOS 12+ (Intel)",
           "sizeLabel": "Coming soon"
         }
       }

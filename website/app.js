@@ -8,7 +8,8 @@
     'android-tv': { label: 'Android TV', cta: 'Download for TV', group: 'tv', packageLabel: 'Direct TV APK' },
     'linux': { label: 'Linux Laptop / Desktop', cta: 'Download for Linux', group: 'laptop', packageLabel: 'Desktop Package (.tar.gz)' },
     'windows-setup': { label: 'Windows Laptop / PC', cta: 'Download for Windows', group: 'laptop', packageLabel: 'Windows Installer (.exe)' },
-    'macos-arm64': { label: 'MacBook / macOS', cta: 'Download for macOS', group: 'laptop', packageLabel: 'macOS Disk Image (.dmg)' }
+    'macos-arm64': { label: 'Mac (Apple Silicon)', cta: 'Download for Mac (M1–M4)', group: 'laptop', packageLabel: 'macOS Disk Image (.dmg)' },
+    'macos-x64': { label: 'Mac (Intel)', cta: 'Download for Mac (Intel)', group: 'laptop', packageLabel: 'macOS Disk Image (.dmg)' }
   };
 
   let currentFilter = 'all';
@@ -61,7 +62,7 @@
       }
     }
 
-    const order = ['android-mobile', 'android-tv', 'linux', 'windows-setup', 'macos-arm64'];
+    const order = ['android-mobile', 'android-tv', 'linux', 'macos-arm64', 'macos-x64', 'windows-setup'];
     grid.innerHTML = '';
     for (const key of order) {
       const info = PLATFORM_INFO[key];
@@ -174,6 +175,22 @@
     }));
   }
 
+  function mergeGhAssets(target, ghAssets) {
+    if (!Array.isArray(ghAssets)) return;
+    const map = {
+      'melora-movies.apk': 'android-mobile',
+      'melora-movies-tv.apk': 'android-tv',
+      'melora-desktop-linux.tar.gz': 'linux',
+      'Melora-Setup.exe': 'windows-setup',
+      'Melora-Movies-arm64.dmg': 'macos-arm64',
+      'Melora-Movies-x64.dmg': 'macos-x64'
+    };
+    for (const a of ghAssets) {
+      const key = map[a.name];
+      if (key) target.assets[key] = { ...(target.assets[key] || {}), url: a.browser_download_url, sizeBytes: a.size, name: a.name };
+    }
+  }
+
   async function init() {
     initTabs();
     initMobileNav();
@@ -200,21 +217,17 @@
         if (Array.isArray(ghReleases) && ghReleases.length) {
           renderReleases(ghReleases.slice(0, 4));
           const latest = ghReleases.find(r => !r.prerelease) || ghReleases[0];
-          if (updRes && updRes.ok) {
-            const manifest = await updRes.json();
-            renderDownloads(manifest, suggested);
-          } else if (latest && Array.isArray(latest.assets)) {
-            const merged = fallback?.releases?.[0] ? JSON.parse(JSON.stringify(fallback.releases[0])) : { version: latest.tag_name.replace(/^v/, ''), assets: {} };
-            merged.version = latest.tag_name.replace(/^v/, '');
-            for (const a of latest.assets) {
-              if (a.name === 'melora-movies.apk') merged.assets['android-mobile'] = { ...(merged.assets['android-mobile'] || {}), url: a.browser_download_url, sizeBytes: a.size, name: a.name };
-              if (a.name === 'melora-movies-tv.apk') merged.assets['android-tv'] = { ...(merged.assets['android-tv'] || {}), url: a.browser_download_url, sizeBytes: a.size, name: a.name };
-              if (a.name === 'melora-desktop-linux.tar.gz') merged.assets['linux'] = { ...(merged.assets['linux'] || {}), url: a.browser_download_url, sizeBytes: a.size, name: a.name };
-              if (a.name === 'Melora-Setup.exe') merged.assets['windows-setup'] = { ...(merged.assets['windows-setup'] || {}), url: a.browser_download_url, sizeBytes: a.size, name: a.name };
-              if (a.name === 'Melora-Movies-arm64.dmg') merged.assets['macos-arm64'] = { ...(merged.assets['macos-arm64'] || {}), url: a.browser_download_url, sizeBytes: a.size, name: a.name };
+          const manifest = (updRes && updRes.ok)
+            ? await updRes.json()
+            : (fallback?.releases?.[0] ? JSON.parse(JSON.stringify(fallback.releases[0])) : { version: latest.tag_name.replace(/^v/, ''), assets: {} });
+          if (!manifest.version && latest?.tag_name) manifest.version = latest.tag_name.replace(/^v/, '');
+          if (fallback?.releases?.[0]?.assets) {
+            for (const [k, v] of Object.entries(fallback.releases[0].assets)) {
+              if (!manifest.assets[k]) manifest.assets[k] = { ...v, url: null };
             }
-            renderDownloads(merged, suggested);
           }
+          mergeGhAssets(manifest, latest?.assets);
+          renderDownloads(manifest, suggested);
         }
       }
     } catch {}

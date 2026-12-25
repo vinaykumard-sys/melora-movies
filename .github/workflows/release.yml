@@ -17,6 +17,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.stage.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -58,6 +60,7 @@ jobs:
           npm run linux
 
       - name: Stage release artifacts, SHA256SUMS.txt & update.json
+        id: stage
         env:
           REPO: ${{ github.repository }}
           INPUT_TAG: ${{ github.event.inputs.tag }}
@@ -77,6 +80,7 @@ jobs:
           fi
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
           (cd "$OUT" && sha256sum melora-movies.apk melora-movies-tv.apk melora-desktop-linux.tar.gz > SHA256SUMS.txt)
 
@@ -127,4 +131,62 @@ jobs:
               "$OUT/update.json" \
               --title "Melora Movies $RELEASE_TAG" \
               --notes "Melora Movies $RELEASE_TAG — Android Mobile (melora-movies.apk), Android TV (melora-movies-tv.apk), Desktop Linux (melora-desktop-linux.tar.gz), SHA-256 checksums, and OTA manifest (update.json)."
+          fi
+
+  release-windows:
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Windows Setup & Portable
+        working-directory: freedooom-desktop
+        shell: bash
+        run: |
+          npm ci
+          npm run windows
+      - name: Upload Windows installers to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        shell: bash
+        run: |
+          shopt -s nullglob
+          FILES=(freedooom-desktop/dist/*.exe)
+          if [ ${#FILES[@]} -gt 0 ]; then
+            gh release upload "$RELEASE_TAG" "${FILES[@]}" --clobber
+          fi
+
+  release-macos:
+    needs: release
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build macOS DMG packages
+        working-directory: freedooom-desktop
+        run: |
+          npm ci
+          npm run mac
+      - name: Upload macOS DMG packages to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          FILES=(freedooom-desktop/dist/*.dmg)
+          if [ ${#FILES[@]} -gt 0 ]; then
+            gh release upload "$RELEASE_TAG" "${FILES[@]}" --clobber
           fi

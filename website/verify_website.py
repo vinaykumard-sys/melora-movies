@@ -45,7 +45,7 @@ def main():
             assert not broken_imgs, f"{name} broken images: {broken_imgs}"
 
             cards = page.locator("#downloads-grid .card").count()
-            assert cards == 5, f"{name} expected 5 download cards, got {cards}"
+            assert cards == 6, f"{name} expected 6 download cards, got {cards}"
             coming_soon = page.locator("#downloads-grid", has_text="Coming soon").count()
             assert coming_soon >= 1, f"{name} expected Coming soon for unpublished desktop installers"
 
@@ -53,7 +53,7 @@ def main():
             page.get_by_role("tablist", name="Filter downloads by device").get_by_role("tab", name="Android TV").click()
             assert page.locator("#downloads-grid .card").count() == 1, f"{name} expected 1 card when filtered to TV"
             page.get_by_role("tablist", name="Filter downloads by device").get_by_role("tab", name="All Devices").click()
-            assert page.locator("#downloads-grid .card").count() == 5, f"{name} expected 5 cards on All Devices"
+            assert page.locator("#downloads-grid .card").count() == 6, f"{name} expected 6 cards on All Devices"
 
             # Install guide tab switching check
             page.get_by_role("tablist", name="Platform installation guides").get_by_role("tab", name="Android TV").click()
