@@ -789,6 +789,95 @@ function askActivity(){
  const before=document.activeElement
  openActivity({setAttribute(){},focus(o){(before.isConnected&&before!==document.body?before:$('.current'))?.focus(o)}})
 }
+const SB_URL='https://shayisuhjkpuulmouxju.supabase.co'
+const SB_KEY='sb_publishable_R4EYgtfRm5tNoGb61YdDng_JDTUTejW'
+let syncCode=(localStorage.meloraSyncCode||'').trim()
+let syncStatus=syncCode?'Ready':'Off',syncTimer=null
+function mergeCloudProgress(remote){
+ if(!remote||typeof remote!=='object')return false
+ let changed=false
+ for(const [k,r] of Object.entries(remote)){
+  if(!r||typeof r!=='object')continue
+  const cur=progress[k]
+  if(!cur||(r.updated||0)>(cur.updated||0)){progress[k]=r;changed=true}
+ }
+ if(changed){try{localStorage.cloudProgress=JSON.stringify(progress)}catch{}}
+ return changed
+}
+function mergeCloudSaved(remote){
+ if(!Array.isArray(remote))return false
+ let changed=false
+ for(const m of remote){
+  if(m&&m.name&&!saved.some(x=>sameMovie(x,m))){saved.push(m);changed=true}
+ }
+ if(changed){try{localStorage.saved=JSON.stringify(saved)}catch{}}
+ return changed
+}
+async function cloudPull(){
+ if(!syncCode)return
+ syncStatus='Syncing…'
+ try{
+  const r=await fetch(SB_URL+'/rest/v1/melora_sync?sync_code=eq.'+encodeURIComponent(syncCode)+'&select=*',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}})
+  if(!r.ok)throw Error('HTTP '+r.status)
+  const rows=await r.json()
+  if(Array.isArray(rows)&&rows[0]){
+   const row=rows[0]
+   const pChanged=mergeCloudProgress(row.progress)
+   const sChanged=mergeCloudSaved(row.saved)
+   if(row.pref_lang&&audioLangs.includes(row.pref_lang)&&row.pref_lang!==prefLang){
+    prefLang=localStorage.prefLang=row.pref_lang;notifyAudio(prefLang)
+   }
+   if(pChanged||sChanged){
+    if(tab==='Home'){main.querySelector('.hero')?.refresh();watching()}
+    else if(tab==='My list')select('My list')
+   }
+   syncStatus='Synced'
+  }else{
+   await cloudPush(true)
+  }
+ }catch{syncStatus='Sync offline'}
+}
+async function cloudPush(immediate=false){
+ if(!syncCode)return
+ clearTimeout(syncTimer)
+ const run=async()=>{
+  try{
+   syncStatus='Saving…'
+   const r=await fetch(SB_URL+'/rest/v1/melora_sync',{
+    method:'POST',
+    headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},
+    body:JSON.stringify({sync_code:syncCode,saved:saved.slice(0,200),progress,pref_lang:prefLang,updated_at:new Date().toISOString()})
+   })
+   syncStatus=r.ok?'Synced':'Sync error'
+  }catch{syncStatus='Sync offline'}
+ }
+ if(immediate)return run()
+ syncTimer=setTimeout(run,1200)
+}
+function openCloudSync(trigger){
+ const sheet=makeSheet(document.body,'Cloud sync','Sync My List, Continue Watching, and Watch History across your devices via Supabase.')
+ const inp=el(sheet.items,'input');inp.placeholder='Enter sync code (e.g. MELORA-HOME)';inp.value=syncCode;inp.style.marginBottom='10px'
+ const note=el(sheet.items,'p','Status: '+syncStatus)
+ button(sheet.items,'Save & sync now',async()=>{
+  const code=inp.value.trim().toUpperCase()
+  if(code.length<4){note.textContent='Enter at least 4 characters.';return}
+  syncCode=localStorage.meloraSyncCode=code
+  note.textContent='Syncing…'
+  await cloudPull();await cloudPush(true)
+  note.textContent='Status: '+syncStatus+' ('+syncCode+')'
+ })
+ button(sheet.items,'Generate new sync code',async()=>{
+  const code='MELORA-'+Math.random().toString(36).slice(2,6).toUpperCase()
+  inp.value=code;syncCode=localStorage.meloraSyncCode=code
+  note.textContent='Syncing…'
+  await cloudPush(true)
+  note.textContent='Status: '+syncStatus+' ('+syncCode+')'
+ })
+ if(syncCode)button(sheet.items,'Turn off cloud sync',()=>{
+  syncCode='';delete localStorage.meloraSyncCode;syncStatus='Off';closeSheet()
+ })
+ showSheet(sheet,trigger)
+}
 function openProfile(){
  const trigger=$('.profile')
  const sheet=makeSheet(document.body,'My Melora Movies','')
@@ -802,6 +891,7 @@ function openProfile(){
  el(pinfo,'small',`${saved.length} saved · ${watchCount} watching · ${doneCount} watched`)
  button(sheet.items,'My List & Watch History',()=>{closeSheet();select('My list')})
  button(sheet.items,'Preferred audio · '+prefLang,()=>{closeSheet();selectAudio(trigger)})
+ button(sheet.items,'Cloud sync · '+(syncCode?syncCode+' ('+syncStatus+')':'Off'),()=>{closeSheet();openCloudSync(trigger)})
  button(sheet.items,'Providers · browse websites',()=>{closeSheet();select('Providers')})
  profileUpdateButton=button(sheet.items,updateActionLabel(updateState),()=>triggerAppUpdate())
  profileUpdateButton.classList.toggle('update-ready',Boolean(updateState.available))
@@ -839,6 +929,7 @@ function saveButton(row,m){
   b.refresh()
   sendRecEvent(removing?'unsave':'save',m)
   recDirty=true
+  cloudPush()
  },'save')
  b.refresh=()=>{
   const added=saved.some(x=>sameMovie(x,m))
@@ -1203,6 +1294,8 @@ function nativeProgress(id,seconds,rec){
   delete progress[id]
  }
  recDirty=true
+ try{localStorage.cloudProgress=JSON.stringify(progress)}catch{}
+ cloudPush()
  main.querySelector('.hero')?.refresh()
  watching()
  if(!detail.hidden&&activeDetailContext?.currentProgressKey()===id)activeDetailContext.syncPlayButton()
@@ -2586,6 +2679,7 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
  if(!localStorage.autoDefaultV2){localStorage.autoDefaultV2='1';localStorage.movieSite='Auto'}
  preferred='Auto'
  progress=history
+ mergeCloudProgress(parseStoredJson('cloudProgress',{}))
  direct=streams.map(({stream,...movie})=>({...movie,type:'movie'}))
  films=data.map(m=>({...m,type:'movie'}))
  for(const m of films)if(m.poster?.startsWith('art/'))bundledPosters.add(getImdb(m).slice(2))
@@ -2606,6 +2700,7 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
   saved.slice(0,20).forEach(m=>sendRecEvent('save',m))
  }
  select('Home')
+ if(syncCode)cloudPull()
  loadActivity('status').then(()=>setTimeout(askActivity,2500))
 }).catch(()=>{
  main.replaceChildren()
