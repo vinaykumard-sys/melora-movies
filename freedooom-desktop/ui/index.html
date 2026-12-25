@@ -787,6 +787,16 @@ async function cloudPush(immediate=false){
  syncTimer=setTimeout(run,1200)
 }
 window.addEventListener('online',()=>{if((sbSession?.user?.id||syncCode)&&localStorage.meloraSyncDirty)cloudPush(true)})
+;(function pingUsage(){
+ try{
+  const now=Date.now(),last=Number(localStorage.meloraLastPing||0)
+  if(now-last<86400000)return
+  let id=localStorage.meloraInstallId
+  if(!id){id='mlr-'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.meloraInstallId=id}
+  const ver=(typeof updateState==='object'&&updateState.currentVersion)||'2.9.2'
+  fetch(SB_URL+'/rest/v1/melora_app_pings',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({install_id:id,platform:'desktop',app_version:ver,last_seen_at:new Date(now).toISOString()})}).then(r=>{if(r.ok)localStorage.meloraLastPing=String(now)}).catch(()=>{})
+ }catch{}
+})();
 function openCloudSync(trigger){
  const sheet=makeSheet(document.body,'Cloud sync','Optional account or sync-code backup for Continue Watching and My List. Local use never requires an account.')
  const note=el(sheet.items,'p','Status: '+syncStatus+(sbSession?.user?.email?' · '+sbSession.user.email:''))

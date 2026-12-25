@@ -27,6 +27,20 @@
     return 'android-mobile';
   }
 
+  const SB_URL = 'https://shayisuhjkpuulmouxju.supabase.co';
+  const SB_KEY = 'sb_publishable_R4EYgtfRm5tNoGb61YdDng_JDTUTejW';
+
+  function trackDownload(platform, version) {
+    try {
+      fetch(`${SB_URL}/rest/v1/melora_download_events`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform, app_version: version || 'unknown' })
+      }).catch(() => {});
+    } catch {}
+  }
+
   function formatBytes(bytes) {
     if (!bytes || !Number.isFinite(bytes)) return '';
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
@@ -55,10 +69,12 @@
         primaryBtn.setAttribute('download', suggestedAsset.name || '');
         primaryBtn.textContent = `${suggestedInfo.cta} (v${version})`;
         primaryBtn.classList.remove('btn-disabled');
+        primaryBtn.onclick = () => trackDownload(suggested, version);
       } else {
         primaryBtn.href = '#downloads';
         primaryBtn.removeAttribute('download');
         primaryBtn.textContent = `Choose Your Device (v${version})`;
+        primaryBtn.onclick = null;
       }
     }
 
@@ -94,6 +110,7 @@
         action.href = item.url;
         action.setAttribute('download', item.name || '');
         action.textContent = `${info.cta} (v${version})`;
+        action.addEventListener('click', () => trackDownload(key, version));
       } else {
         action.className = 'btn btn-disabled';
         action.href = '#install-guides';

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MELORA MOVIES — Live Downloads &amp; Active Users</title>
+  <link rel="icon" type="image/png" href="./assets/melora-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="cinema-backdrop" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="./" aria-label="MELORA MOVIES Home">
+        <img src="./assets/melora-icon.webp" alt="Melora Movies emblem" width="38" height="38">
+        <span class="brand-text">
+          <strong>MELORA</strong>
+          <span>MOVIES</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Stats navigation" style="display:flex">
+        <a href="./">Back to Home</a>
+        <a href="./#downloads">Downloads</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section" style="border-top:none; padding-top:44px">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Live Telemetry</span>
+          <h1>Downloads &amp; Active Usage</h1>
+          <p>Anonymous counts across Android Phone, Android TV, and Desktop. Zero personal data or watch history is collected.</p>
+        </div>
+        <button id="refresh-stats" class="btn btn-secondary" type="button">Refresh Stats</button>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:28px">
+        <article class="card">
+          <span class="badge accent">Total Downloads</span>
+          <h3 id="stat-total-downloads" style="font-size:36px">—</h3>
+          <p id="stat-web-clicks">Web download clicks: —</p>
+        </article>
+        <article class="card">
+          <span class="badge accent">Unique App Installs</span>
+          <h3 id="stat-total-installs" style="font-size:36px">—</h3>
+          <p id="stat-installs-note">Active in last 24h: — · Last 7d: —</p>
+        </article>
+        <article class="card">
+          <span class="badge">Platform Split (Installs)</span>
+          <ul class="meta-list" id="stat-platform-split" style="font-size:14px">
+            <li>Loading…</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="section-head" style="margin-bottom:16px">
+        <div>
+          <h2>Downloads by Package</h2>
+          <p>Live cumulative counts across all published releases.</p>
+        </div>
+      </div>
+      <div id="asset-downloads-grid" class="grid-3"></div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const REPO = 'vinaykumard-sys/melora-movies';
+      const SB_URL = 'https://shayisuhjkpuulmouxju.supabase.co';
+      const SB_KEY = 'sb_publishable_R4EYgtfRm5tNoGb61YdDng_JDTUTejW';
+
+      async function loadStats() {
+        // 1. Live release download counts from GitHub API
+        try {
+          const r = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`);
+          if (r.ok) {
+            const releases = await r.json();
+            let total = 0;
+            const byAsset = {};
+            for (const rel of releases) {
+              for (const a of rel.assets || []) {
+                if (a.name === 'SHA256SUMS.txt' || a.name === 'update.json' || a.name === 'update-beta.json') continue;
+                total += a.download_count || 0;
+                byAsset[a.name] = (byAsset[a.name] || 0) + (a.download_count || 0);
+              }
+            }
+            document.getElementById('stat-total-downloads').textContent = total.toLocaleString();
+            const grid = document.getElementById('asset-downloads-grid');
+            grid.innerHTML = '';
+            const entries = Object.entries(byAsset).sort((a, b) => b[1] - a[1]);
+            for (const [name, count] of entries) {
+              const card = document.createElement('article');
+              card.className = 'card';
+              card.innerHTML = `<span class="badge">Package</span><h3>${name}</h3><p style="font-size:26px;font-weight:700;color:#fff">${count.toLocaleString()} downloads</p>`;
+              grid.appendChild(card);
+            }
+          }
+        } catch {}
+
+        // 2. Live anonymous install & active-user counts from Supabase RPC
+        try {
+          const sr = await fetch(`${SB_URL}/rest/v1/rpc/get_melora_usage_summary`, {
+            method: 'POST',
+            headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' },
+            body: '{}'
+          });
+          if (sr.ok) {
+            const d = await sr.json();
+            document.getElementById('stat-total-installs').textContent = (d.total_installs ?? 0).toLocaleString();
+            document.getElementById('stat-installs-note').textContent = `Active in last 24h: ${d.active_24h ?? 0} · Last 7d: ${d.active_7d ?? 0}`;
+            document.getElementById('stat-web-clicks').textContent = `Web download clicks: ${(d.web_download_clicks ?? 0).toLocaleString()}`;
+            const bp = d.by_platform || {};
+            document.getElementById('stat-platform-split').innerHTML = `
+              <li><strong>Android Phone:</strong> ${(bp['android-mobile'] ?? 0).toLocaleString()}</li>
+              <li><strong>Android TV:</strong> ${(bp['android-tv'] ?? 0).toLocaleString()}</li>
+              <li><strong>Desktop (Win/Mac/Linux):</strong> ${(bp['desktop'] ?? 0).toLocaleString()}</li>
+            `;
+          } else {
+            document.getElementById('stat-total-installs').textContent = 'Setup SQL';
+            document.getElementById('stat-installs-note').textContent = 'Run supabase/migrations/002_usage_telemetry.sql in Supabase SQL Editor to enable live active-user counts.';
+            document.getElementById('stat-platform-split').innerHTML = '<li>Waiting for telemetry migration</li>';
+          }
+        } catch {}
+      }
+
+      document.getElementById('refresh-stats').addEventListener('click', loadStats);
+      document.addEventListener('DOMContentLoaded', loadStats);
+    })();
+  </script>
+</body>
+</html>
