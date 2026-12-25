@@ -22,9 +22,9 @@
       </a>
       <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
       <nav id="nav-links" class="nav-links" aria-label="Primary navigation">
-        <a href="#downloads">Downloads</a>
+        <a href="#downloads">Download</a>
         <a href="#features">Features</a>
-        <a href="#releases">Releases</a>
+        <a href="#releases">What's New</a>
         <a href="#install-guides">Install Guides</a>
         <a href="#faq">FAQ &amp; Legal</a>
       </nav>
@@ -36,17 +36,22 @@
     <section id="home" class="hero">
       <div class="container hero-grid">
         <div>
-          <span class="eyebrow">Mobile · Android TV · Desktop</span>
+          <span class="eyebrow">Mobile · Android TV · Laptop</span>
           <h1>Cinema Without Compromise.</h1>
           <p class="lead">
             MELORA MOVIES is a premium cinema and movie discovery experience built for smooth playback,
             intelligent on-device discovery, and an immersive viewing experience across every screen you own.
           </p>
           <div class="hero-actions">
-            <a id="hero-primary-download" class="btn btn-primary" href="#downloads">Download Melora Movies</a>
-            <a class="btn btn-secondary" href="#features">Explore Features</a>
+            <a id="hero-primary-download" class="btn btn-primary" href="#downloads">One-Click Download</a>
+            <a class="btn btn-secondary" href="#downloads">Choose Device</a>
           </div>
-          <p id="hero-release-meta" class="hero-meta">Loading latest release metadata…</p>
+          <div class="device-pills" aria-label="Quick device download shortcuts">
+            <a class="pill-link" href="#downloads" data-jump-device="phone">Phone (Android)</a>
+            <a class="pill-link" href="#downloads" data-jump-device="tv">Android TV</a>
+            <a class="pill-link" href="#downloads" data-jump-device="laptop">Laptop / Desktop</a>
+          </div>
+          <p id="hero-release-meta" class="hero-meta">Preparing direct downloads…</p>
         </div>
 
         <div class="device-stage" aria-label="Melora Movies across Android TV, Desktop, and Mobile">
@@ -63,15 +68,20 @@
       </div>
     </section>
 
-    <!-- 2. Downloads -->
+    <!-- 2. One-Click Downloads -->
     <section id="downloads" class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <h2>Downloads</h2>
-            <p>Your device is highlighted automatically. You can always choose any platform package manually below.</p>
+            <h2>One-Click Downloads</h2>
+            <p>Select your device below and click once to download the installer or APK directly.</p>
           </div>
-          <a class="btn btn-secondary" href="https://github.com/vinaykumard-sys/melora-movies/releases" target="_blank" rel="noopener">All GitHub Releases</a>
+          <div class="tabs" role="tablist" aria-label="Filter downloads by device" style="margin-bottom:0">
+            <button class="tab-btn" role="tab" aria-selected="true" data-device-filter="all" type="button">All Devices</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-device-filter="phone" type="button">Phone</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-device-filter="tv" type="button">Android TV</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-device-filter="laptop" type="button">Laptop &amp; Desktop</button>
+          </div>
         </div>
         <div id="downloads-grid" class="grid-3" aria-live="polite"></div>
       </div>
@@ -115,8 +125,8 @@
           </article>
           <article class="card">
             <span class="badge">Verified Updates</span>
-            <h3>SHA-256 OTA Updater</h3>
-            <p>In-app update checks verify HTTPS release manifests and SHA-256 checksums before launching an upgrade, keeping your local data intact.</p>
+            <h3>In-App Auto Updater</h3>
+            <p>In-app update checks verify official release packages automatically before installing an upgrade, keeping your watch history and list intact.</p>
           </article>
         </div>
 
@@ -142,8 +152,8 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <h2>Release Notes &amp; Version History</h2>
-            <p>Transparent versioned releases with SHA-256 checksums published via GitHub Releases.</p>
+            <h2>What's New</h2>
+            <p>Recent updates and improvements across Phone, Android TV, and Desktop.</p>
           </div>
         </div>
         <div id="releases-list" class="grid-2"></div>
@@ -156,7 +166,7 @@
         <div class="section-head">
           <div>
             <h2>Installation Guides</h2>
-            <p>Step-by-step setup instructions for every supported platform.</p>
+            <p>Quick setup steps after downloading your app.</p>
           </div>
         </div>
         <div class="tabs" role="tablist" aria-label="Platform installation guides">
@@ -170,17 +180,17 @@
         <div class="guide-panel" data-guide-panel="android-mobile">
           <h3>Android Phone (Android 8.0+)</h3>
           <ol>
-            <li>Download <code>melora-movies.apk</code> from the Downloads section above.</li>
-            <li>Open the downloaded APK and allow <strong>Install unknown apps</strong> for your browser/file manager if prompted.</li>
-            <li>Launch <strong>MELORA MOVIES</strong>. Future updates can be verified and installed directly from Profile → Check for updates.</li>
+            <li>Tap <strong>Download for Phone</strong> above to download <code>melora-movies.apk</code> directly.</li>
+            <li>Open the downloaded file and allow <strong>Install unknown apps</strong> if prompted.</li>
+            <li>Launch <strong>MELORA MOVIES</strong>. Future updates install directly from Profile → Check for updates.</li>
           </ol>
         </div>
 
         <div class="guide-panel" data-guide-panel="android-tv" hidden>
           <h3>Android TV / Google TV</h3>
           <ol>
-            <li>Download <code>melora-movies-tv.apk</code> to a USB drive, use the <em>Downloader</em> app, or sideload via ADB: <code>adb install -r melora-movies-tv.apk</code>.</li>
-            <li>Open <strong>MELORA MOVIES</strong> from your TV app row.</li>
+            <li>Download <code>melora-movies-tv.apk</code> using your TV browser/Downloader app, or transfer via USB / ADB (<code>adb install -r melora-movies-tv.apk</code>).</li>
+            <li>Open <strong>MELORA MOVIES</strong> from your TV apps row.</li>
             <li>To sync with your phone or laptop, open Profile → Cloud sync → <strong>Pair this TV</strong> and enter the 6-character code on your signed-in phone/desktop.</li>
           </ol>
         </div>
@@ -188,26 +198,25 @@
         <div class="guide-panel" data-guide-panel="linux" hidden>
           <h3>Linux Desktop (x64)</h3>
           <ol>
-            <li>Download <code>melora-desktop-linux.tar.gz</code> and verify its SHA-256 against <code>SHA256SUMS.txt</code>.</li>
+            <li>Click <strong>Download for Linux</strong> to save <code>melora-desktop-linux.tar.gz</code>.</li>
             <li>Extract the archive: <code>tar -xzf melora-desktop-linux.tar.gz</code>.</li>
-            <li>Run the launcher binary inside the extracted folder (<code>mpv</code> recommended on system PATH for hardware-accelerated playback).</li>
+            <li>Run the launcher binary inside the extracted folder (<code>mpv</code> recommended on PATH for hardware-accelerated playback).</li>
           </ol>
         </div>
 
         <div class="guide-panel" data-guide-panel="windows" hidden>
           <h3>Windows 10 / 11 (x64)</h3>
           <ol>
-            <li>When published on GitHub Releases, download <code>Melora-Setup.exe</code> (installer) or <code>Melora-Portable.exe</code>.</li>
-            <li>If Windows SmartScreen warns on an unsigned community build, click <strong>More info → Run anyway</strong> after verifying the SHA-256 checksum.</li>
-            <li>If marked <em>Coming soon</em> above, you can build locally on Windows using <code>npm run windows</code> in <code>freedooom-desktop/</code>.</li>
+            <li>Windows one-click installer (<code>Melora-Setup.exe</code>) is marked <em>Coming soon</em> while automated Windows signing is finalized.</li>
+            <li>You can build it locally on Windows using <code>npm run windows</code> inside <code>freedooom-desktop/</code>.</li>
           </ol>
         </div>
 
         <div class="guide-panel" data-guide-panel="macos" hidden>
           <h3>macOS 12+ (Apple Silicon &amp; Intel)</h3>
           <ol>
-            <li>When published on a macOS runner, download <code>Melora-Movies-arm64.dmg</code> or <code>Melora-Movies-x64.dmg</code> and drag MELORA MOVIES to Applications.</li>
-            <li>If marked <em>Coming soon</em> above, build locally on macOS using <code>npm run mac</code> in <code>freedooom-desktop/</code>.</li>
+            <li>macOS disk image (<code>Melora-Movies-arm64.dmg</code>) is marked <em>Coming soon</em> until a signed macOS build is attached.</li>
+            <li>You can build it locally on a Mac using <code>npm run mac</code> inside <code>freedooom-desktop/</code>.</li>
           </ol>
         </div>
       </div>
@@ -237,7 +246,7 @@
         </details>
         <details>
           <summary>Support &amp; Bug Reports</summary>
-          <p>Report bugs, playback regressions, or feature requests on <a href="https://github.com/vinaykumard-sys/melora-movies/issues" target="_blank" rel="noopener">GitHub Issues</a> with your app version, platform, and steps to reproduce.</p>
+          <p>Need help or want to report a bug? Open an issue on <a href="https://github.com/vinaykumard-sys/melora-movies/issues" target="_blank" rel="noopener">our support tracker</a> with your app version, device, and steps to reproduce.</p>
         </details>
       </div>
     </section>
@@ -268,7 +277,7 @@
   <footer class="site-footer">
     <div class="container footer-grid">
       <span>© 2026 MELORA MOVIES · Independent Open-Source Cinema Platform</span>
-      <span><a href="https://github.com/vinaykumard-sys/melora-movies" target="_blank" rel="noopener">GitHub Repository</a> · <a href="#notices">Open-Source Notices</a></span>
+      <span><a href="#downloads">Downloads</a> · <a href="#notices">Open-Source Notices</a> · <a href="https://github.com/vinaykumard-sys/melora-movies" target="_blank" rel="noopener">Source Code</a></span>
     </div>
   </footer>
 

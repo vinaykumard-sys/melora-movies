@@ -3,13 +3,17 @@
   const RELEASE_API = `https://api.github.com/repos/${REPO}/releases?per_page=6`;
   const UPDATE_JSON_URL = `https://github.com/${REPO}/releases/latest/download/update.json`;
 
-  const PLATFORM_LABELS = {
-    'android-mobile': 'Android Phone (APK)',
-    'android-tv': 'Android TV (APK)',
-    'linux': 'Linux Desktop (tar.gz)',
-    'windows-setup': 'Windows Installer (.exe)',
-    'macos-arm64': 'macOS Apple Silicon (.dmg)'
+  const PLATFORM_INFO = {
+    'android-mobile': { label: 'Android Phone', cta: 'Download for Phone', group: 'phone', packageLabel: 'Direct APK' },
+    'android-tv': { label: 'Android TV', cta: 'Download for TV', group: 'tv', packageLabel: 'Direct TV APK' },
+    'linux': { label: 'Linux Laptop / Desktop', cta: 'Download for Linux', group: 'laptop', packageLabel: 'Desktop Package (.tar.gz)' },
+    'windows-setup': { label: 'Windows Laptop / PC', cta: 'Download for Windows', group: 'laptop', packageLabel: 'Windows Installer (.exe)' },
+    'macos-arm64': { label: 'MacBook / macOS', cta: 'Download for macOS', group: 'laptop', packageLabel: 'macOS Disk Image (.dmg)' }
   };
+
+  let currentFilter = 'all';
+  let lastManifest = null;
+  let suggestedKey = 'android-mobile';
 
   function detectVisitorPlatform() {
     const ua = navigator.userAgent || '';
@@ -27,65 +31,68 @@
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
   }
 
-  function renderDownloads(manifest, suggestedKey) {
+  function renderDownloads(manifest, suggested) {
+    lastManifest = manifest;
+    suggestedKey = suggested;
     const grid = document.getElementById('downloads-grid');
     const primaryBtn = document.getElementById('hero-primary-download');
     const heroMeta = document.getElementById('hero-release-meta');
     if (!grid) return;
 
     const assets = manifest.assets || {};
-    const version = manifest.version || '2.9.1';
+    const version = manifest.version || '2.9.2';
+    const suggestedInfo = PLATFORM_INFO[suggested] || PLATFORM_INFO['android-mobile'];
+    const suggestedAsset = assets[suggested];
+
     if (heroMeta) {
-      heroMeta.textContent = `Latest stable: v${version} · Suggested for your device: ${PLATFORM_LABELS[suggestedKey] || 'Android Phone'} · Free & Open Source`;
+      heroMeta.textContent = `Latest v${version} · Detected device: ${suggestedInfo.label} · Direct one-click download`;
     }
 
-    const suggestedAsset = assets[suggestedKey];
     if (primaryBtn) {
       if (suggestedAsset && suggestedAsset.url) {
         primaryBtn.href = suggestedAsset.url;
-        primaryBtn.textContent = `Download for ${PLATFORM_LABELS[suggestedKey]} · v${version}`;
+        primaryBtn.setAttribute('download', suggestedAsset.name || '');
+        primaryBtn.textContent = `${suggestedInfo.cta} (v${version})`;
         primaryBtn.classList.remove('btn-disabled');
       } else {
         primaryBtn.href = '#downloads';
-        primaryBtn.textContent = 'View All Downloads';
+        primaryBtn.removeAttribute('download');
+        primaryBtn.textContent = `Choose Your Device (v${version})`;
       }
     }
 
     const order = ['android-mobile', 'android-tv', 'linux', 'windows-setup', 'macos-arm64'];
     grid.innerHTML = '';
     for (const key of order) {
+      const info = PLATFORM_INFO[key];
+      if (currentFilter !== 'all' && info.group !== currentFilter) continue;
+
       const item = assets[key] || { minOs: '', url: null };
-      const isSuggested = key === suggestedKey;
+      const isSuggested = key === suggested;
       const card = document.createElement('article');
       card.className = 'card' + (isSuggested ? ' suggested' : '');
 
       const badge = document.createElement('span');
       badge.className = 'badge' + (isSuggested ? ' accent' : '');
-      badge.textContent = isSuggested ? 'Recommended for this device' : (item.url ? `v${version}` : 'Upcoming');
+      badge.textContent = isSuggested ? 'Recommended for your device' : (item.url ? `v${version} · Ready` : 'Upcoming');
       card.appendChild(badge);
 
       const h3 = document.createElement('h3');
-      h3.textContent = PLATFORM_LABELS[key] || key;
+      h3.textContent = info.label;
       card.appendChild(h3);
 
       const meta = document.createElement('ul');
       meta.className = 'meta-list';
-      const sizeText = item.sizeBytes ? formatBytes(item.sizeBytes) : (item.sizeLabel || (item.url ? 'GitHub Release' : 'Coming soon'));
-      meta.innerHTML = `<li><strong>Compatibility:</strong> ${item.minOs || 'Standard'}</li><li><strong>Package:</strong> ${item.name || key} (${sizeText})</li>`;
+      const sizeText = item.sizeBytes ? formatBytes(item.sizeBytes) : (item.url ? 'Ready' : 'Coming soon');
+      meta.innerHTML = `<li><strong>Requires:</strong> ${item.minOs || 'Standard'}</li><li><strong>Format:</strong> ${info.packageLabel} · ${sizeText}</li>`;
       card.appendChild(meta);
-
-      if (item.sha256) {
-        const sha = document.createElement('div');
-        sha.className = 'sha';
-        sha.textContent = `SHA-256: ${item.sha256}`;
-        card.appendChild(sha);
-      }
 
       const action = document.createElement('a');
       if (item.url) {
         action.className = 'btn ' + (isSuggested ? 'btn-primary' : 'btn-secondary');
         action.href = item.url;
-        action.textContent = `Download ${item.name || 'Package'}`;
+        action.setAttribute('download', item.name || '');
+        action.textContent = `${info.cta} (v${version})`;
       } else {
         action.className = 'btn btn-disabled';
         action.href = '#install-guides';
@@ -93,6 +100,14 @@
         action.textContent = 'Coming soon';
       }
       card.appendChild(action);
+
+      if (item.sha256) {
+        const chk = document.createElement('details');
+        chk.className = 'checksum-toggle';
+        chk.innerHTML = `<summary>Verify SHA-256</summary><div class="sha">${item.sha256}</div>`;
+        card.appendChild(chk);
+      }
+
       grid.appendChild(card);
     }
   }
@@ -108,27 +123,40 @@
       const date = (rel.published_at || rel.publishedAt || '').slice(0, 10);
       const isBeta = rel.prerelease || rel.channel === 'beta';
       card.innerHTML = `
-        <span class="badge ${isBeta ? '' : 'accent'}">${isBeta ? 'Beta' : 'Stable'} · ${tag}</span>
+        <span class="badge ${isBeta ? '' : 'accent'}">${isBeta ? 'Beta' : 'Latest'} · ${tag}</span>
         <h3>Melora Movies ${tag}</h3>
         <p>${(rel.body || rel.notes || '').replace(/</g, '&lt;')}</p>
         <div class="meta-list"><li>Released: ${date || 'Recent'}</li></div>
-        <a class="btn btn-secondary" href="${rel.html_url || rel.releaseUrl || '#'}" target="_blank" rel="noopener">View on GitHub</a>
       `;
       list.appendChild(card);
     }
   }
 
+  function applyDeviceFilter(group) {
+    currentFilter = group;
+    document.querySelectorAll('[data-device-filter]').forEach(b => {
+      b.setAttribute('aria-selected', String(b.getAttribute('data-device-filter') === group));
+    });
+    if (lastManifest) renderDownloads(lastManifest, suggestedKey);
+  }
+
   function initTabs() {
-    const buttons = document.querySelectorAll('[data-guide-tab]');
-    const panels = document.querySelectorAll('[data-guide-panel]');
-    buttons.forEach(btn => {
+    document.querySelectorAll('[data-guide-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = btn.getAttribute('data-guide-tab');
-        buttons.forEach(b => b.setAttribute('aria-selected', String(b === btn)));
-        panels.forEach(p => {
+        document.querySelectorAll('[data-guide-tab]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+        document.querySelectorAll('[data-guide-panel]').forEach(p => {
           p.hidden = p.getAttribute('data-guide-panel') !== target;
         });
       });
+    });
+
+    document.querySelectorAll('[data-device-filter]').forEach(btn => {
+      btn.addEventListener('click', () => applyDeviceFilter(btn.getAttribute('data-device-filter')));
+    });
+
+    document.querySelectorAll('[data-jump-device]').forEach(link => {
+      link.addEventListener('click', () => applyDeviceFilter(link.getAttribute('data-jump-device')));
     });
   }
 

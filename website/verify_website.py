@@ -49,8 +49,14 @@ def main():
             coming_soon = page.locator("#downloads-grid", has_text="Coming soon").count()
             assert coming_soon >= 1, f"{name} expected Coming soon for unpublished desktop installers"
 
-            # Tab switching check
-            page.get_by_role("tab", name="Android TV").click()
+            # Device filter tab check
+            page.get_by_role("tablist", name="Filter downloads by device").get_by_role("tab", name="Android TV").click()
+            assert page.locator("#downloads-grid .card").count() == 1, f"{name} expected 1 card when filtered to TV"
+            page.get_by_role("tablist", name="Filter downloads by device").get_by_role("tab", name="All Devices").click()
+            assert page.locator("#downloads-grid .card").count() == 5, f"{name} expected 5 cards on All Devices"
+
+            # Install guide tab switching check
+            page.get_by_role("tablist", name="Platform installation guides").get_by_role("tab", name="Android TV").click()
             tv_guide_visible = page.locator('[data-guide-panel="android-tv"]').is_visible()
             assert tv_guide_visible, f"{name} Android TV install guide panel should become visible"
 
