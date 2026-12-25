@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MELORA MOVIES — Cinema &amp; Discovery Across Mobile, TV &amp; Desktop</title>
+  <meta name="description" content="MELORA MOVIES is a premium cinema and movie discovery experience built for smooth playback, intelligent discovery and an immersive viewing experience across Android, Android TV, and Desktop.">
+  <link rel="icon" type="image/png" href="./assets/melora-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#home" aria-label="MELORA MOVIES Home">
+        <img src="./assets/melora-icon.png" alt="Melora Movies emblem" width="38" height="38">
+        <span class="brand-text">
+          <strong>MELORA</strong>
+          <span>MOVIES</span>
+        </span>
+      </a>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <nav id="nav-links" class="nav-links" aria-label="Primary navigation">
+        <a href="#downloads">Downloads</a>
+        <a href="#features">Features</a>
+        <a href="#releases">Releases</a>
+        <a href="#install-guides">Install Guides</a>
+        <a href="#faq">FAQ &amp; Legal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 1. Home Hero -->
+    <section id="home" class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Mobile · Android TV · Desktop</span>
+          <h1>Cinema Without Compromise.</h1>
+          <p class="lead">
+            MELORA MOVIES is a premium cinema and movie discovery experience built for smooth playback,
+            intelligent on-device discovery, and an immersive viewing experience across every screen you own.
+          </p>
+          <div class="hero-actions">
+            <a id="hero-primary-download" class="btn btn-primary" href="#downloads">Download Melora Movies</a>
+            <a class="btn btn-secondary" href="#features">Explore Features</a>
+          </div>
+          <p id="hero-release-meta" class="hero-meta">Loading latest release metadata…</p>
+        </div>
+
+        <div class="device-stage" aria-label="Melora Movies across Android TV, Desktop, and Mobile">
+          <div class="tv-frame">
+            <img src="./assets/screenshot-tv-home.png" alt="Melora Movies Android TV 10-foot interface" loading="eager">
+          </div>
+          <div class="laptop-float">
+            <img src="./assets/screenshot-desktop-home.png" alt="Melora Movies Desktop application" loading="eager">
+          </div>
+          <div class="phone-float">
+            <img src="./assets/screenshot-mobile-home.png" alt="Melora Movies Android Mobile interface" loading="eager">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Downloads -->
+    <section id="downloads" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Downloads</h2>
+            <p>Your device is highlighted automatically. You can always choose any platform package manually below.</p>
+          </div>
+          <a class="btn btn-secondary" href="https://github.com/vinaykumard-sys/melora-movies/releases" target="_blank" rel="noopener">All GitHub Releases</a>
+        </div>
+        <div id="downloads-grid" class="grid-3" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 3. Features + Real App Previews -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Built for Real Cinema Playback</h2>
+            <p>Every capability listed here is implemented in the Melora Movies Android, Android TV, and Desktop apps.</p>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom: 28px;">
+          <article class="card">
+            <span class="badge accent">Playback Engine</span>
+            <h3>ExoPlayer &amp; Native mpv</h3>
+            <p>Hardware-accelerated playback with parallel range streaming, adaptive quality selection, multi-track audio preference, and full subtitle support.</p>
+          </article>
+          <article class="card">
+            <span class="badge accent">Discovery</span>
+            <h3>On-Device Recommendations</h3>
+            <p>Fast catalog search, genre and language exploration, and on-device recommendations without tracking your viewing habits.</p>
+          </article>
+          <article class="card">
+            <span class="badge accent">Continuity</span>
+            <h3>Optional Cross-Device Sync</h3>
+            <p>Works 100% locally with zero account required. Sign in optionally via Supabase or pair your TV with a 6-character code to sync Continue Watching and My List.</p>
+          </article>
+          <article class="card">
+            <span class="badge">10-Foot TV UI</span>
+            <h3>Android TV D-Pad Experience</h3>
+            <p>Dedicated television layout built for remote controls, clear focus rings, predictable row navigation, and smooth hero transitions.</p>
+          </article>
+          <article class="card">
+            <span class="badge">Desktop</span>
+            <h3>Keyboard &amp; Mouse Ready</h3>
+            <p>Dedicated Desktop shell with persistent sidebar navigation, responsive window sizing, fullscreen playback, and keyboard shortcuts.</p>
+          </article>
+          <article class="card">
+            <span class="badge">Verified Updates</span>
+            <h3>SHA-256 OTA Updater</h3>
+            <p>In-app update checks verify HTTPS release manifests and SHA-256 checksums before launching an upgrade, keeping your local data intact.</p>
+          </article>
+        </div>
+
+        <div class="preview-grid">
+          <figure class="preview-card">
+            <img src="./assets/screenshot-mobile-home.png" alt="Melora Movies Mobile home screen" loading="lazy">
+            <figcaption><strong>Android Mobile:</strong> Cinematic hero, Continue Watching, and bottom navigation.</figcaption>
+          </figure>
+          <figure class="preview-card">
+            <img src="./assets/screenshot-tv-detail.png" alt="Melora Movies Android TV movie details screen" loading="lazy">
+            <figcaption><strong>Android TV:</strong> 10-foot Movie Details with D-pad focus and track selection.</figcaption>
+          </figure>
+          <figure class="preview-card">
+            <img src="./assets/screenshot-desktop-home.png" alt="Melora Movies Desktop home screen" loading="lazy">
+            <figcaption><strong>Desktop:</strong> Wide cinema canvas with sidebar navigation and mpv playback.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Release Notes & Version History -->
+    <section id="releases" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Release Notes &amp; Version History</h2>
+            <p>Transparent versioned releases with SHA-256 checksums published via GitHub Releases.</p>
+          </div>
+        </div>
+        <div id="releases-list" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- 5. Installation Guides -->
+    <section id="install-guides" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Installation Guides</h2>
+            <p>Step-by-step setup instructions for every supported platform.</p>
+          </div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Platform installation guides">
+          <button class="tab-btn" role="tab" aria-selected="true" data-guide-tab="android-mobile" type="button">Android Phone</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-guide-tab="android-tv" type="button">Android TV</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-guide-tab="linux" type="button">Linux</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-guide-tab="windows" type="button">Windows</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-guide-tab="macos" type="button">macOS</button>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="android-mobile">
+          <h3>Android Phone (Android 8.0+)</h3>
+          <ol>
+            <li>Download <code>melora-movies.apk</code> from the Downloads section above.</li>
+            <li>Open the downloaded APK and allow <strong>Install unknown apps</strong> for your browser/file manager if prompted.</li>
+            <li>Launch <strong>MELORA MOVIES</strong>. Future updates can be verified and installed directly from Profile → Check for updates.</li>
+          </ol>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="android-tv" hidden>
+          <h3>Android TV / Google TV</h3>
+          <ol>
+            <li>Download <code>melora-movies-tv.apk</code> to a USB drive, use the <em>Downloader</em> app, or sideload via ADB: <code>adb install -r melora-movies-tv.apk</code>.</li>
+            <li>Open <strong>MELORA MOVIES</strong> from your TV app row.</li>
+            <li>To sync with your phone or laptop, open Profile → Cloud sync → <strong>Pair this TV</strong> and enter the 6-character code on your signed-in phone/desktop.</li>
+          </ol>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="linux" hidden>
+          <h3>Linux Desktop (x64)</h3>
+          <ol>
+            <li>Download <code>melora-desktop-linux.tar.gz</code> and verify its SHA-256 against <code>SHA256SUMS.txt</code>.</li>
+            <li>Extract the archive: <code>tar -xzf melora-desktop-linux.tar.gz</code>.</li>
+            <li>Run the launcher binary inside the extracted folder (<code>mpv</code> recommended on system PATH for hardware-accelerated playback).</li>
+          </ol>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="windows" hidden>
+          <h3>Windows 10 / 11 (x64)</h3>
+          <ol>
+            <li>When published on GitHub Releases, download <code>Melora-Setup.exe</code> (installer) or <code>Melora-Portable.exe</code>.</li>
+            <li>If Windows SmartScreen warns on an unsigned community build, click <strong>More info → Run anyway</strong> after verifying the SHA-256 checksum.</li>
+            <li>If marked <em>Coming soon</em> above, you can build locally on Windows using <code>npm run windows</code> in <code>freedooom-desktop/</code>.</li>
+          </ol>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="macos" hidden>
+          <h3>macOS 12+ (Apple Silicon &amp; Intel)</h3>
+          <ol>
+            <li>When published on a macOS runner, download <code>Melora-Movies-arm64.dmg</code> or <code>Melora-Movies-x64.dmg</code> and drag MELORA MOVIES to Applications.</li>
+            <li>If marked <em>Coming soon</em> above, build locally on macOS using <code>npm run mac</code> in <code>freedooom-desktop/</code>.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. FAQ, Support, Privacy & Terms -->
+    <section id="faq" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>FAQ, Support &amp; Policies</h2>
+            <p>Answers on local privacy, optional sync, and troubleshooting.</p>
+          </div>
+        </div>
+
+        <details open>
+          <summary>Do I need an account to use MELORA MOVIES?</summary>
+          <p>No. Watch history, Continue Watching, My List, and audio preferences are stored locally on your device by default. Cloud sync via Supabase is completely optional.</p>
+        </details>
+        <details>
+          <summary>What data is stored if I enable Cloud Sync?</summary>
+          <p>Only your My List metadata, removal timestamps, Continue Watching progress, and preferred audio language. Private playback URLs, stream tokens, cookies, and auth headers are stripped before sync.</p>
+        </details>
+        <details>
+          <summary>Privacy Policy &amp; Terms</summary>
+          <p>MELORA MOVIES collects no advertising telemetry. Optional diagnostic activity logs require explicit opt-in and redact URLs and credentials. You may delete your optional cloud account and synced data at any time inside Cloud Sync settings.</p>
+        </details>
+        <details>
+          <summary>Support &amp; Bug Reports</summary>
+          <p>Report bugs, playback regressions, or feature requests on <a href="https://github.com/vinaykumard-sys/melora-movies/issues" target="_blank" rel="noopener">GitHub Issues</a> with your app version, platform, and steps to reproduce.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- 7. Open-Source Notices & Content Rights -->
+    <section id="notices" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Open-Source Notices &amp; Content Rights</h2>
+            <p>Upstream attribution and third-party software acknowledgements.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Upstream Attribution</h3>
+            <p>MELORA MOVIES is built upon the open-source <a href="https://github.com/lagoonitself/lagoon-movies" target="_blank" rel="noopener">Lagoon Movies</a> foundation, preserving all required upstream copyright notices, third-party licenses (AndroidX Media3/ExoPlayer, mpv, Electron), and open-source attributions.</p>
+          </article>
+          <article class="card">
+            <h3>Content-Rights Notice</h3>
+            <p>MELORA MOVIES does not host, upload, or distribute copyrighted video files and does not bypass DRM or access controls. Users are responsible for ensuring they have the legal right to access any third-party media sources they configure.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <span>© 2026 MELORA MOVIES · Independent Open-Source Cinema Platform</span>
+      <span><a href="https://github.com/vinaykumard-sys/melora-movies" target="_blank" rel="noopener">GitHub Repository</a> · <a href="#notices">Open-Source Notices</a></span>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
