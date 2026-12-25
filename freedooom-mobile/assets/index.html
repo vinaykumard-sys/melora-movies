@@ -708,6 +708,7 @@ function selectAudio(trigger,original,changed){
    localStorage.prefLang=lang
    recDirty=true
    notifyAudio(lang)
+   cloudPush()
    changed?.()
   })
   b.setAttribute('role','radio')
@@ -791,91 +792,192 @@ function askActivity(){
 }
 const SB_URL='https://shayisuhjkpuulmouxju.supabase.co'
 const SB_KEY='sb_publishable_R4EYgtfRm5tNoGb61YdDng_JDTUTejW'
+const SB_STRIP=new Set(['stream','url','streamUrl','playbackUrl','token','access_token','refresh_token','headers','cookie'])
 let syncCode=(localStorage.meloraSyncCode||'').trim()
-let syncStatus=syncCode?'Ready':'Off',syncTimer=null
+let sbSession=parseStoredJson('meloraSbSession',null)
+let removedSaved=parseStoredJson('meloraRemovedSaved',{})
+let syncStatus=sbSession?.user?'Signed in':(syncCode?'Ready':'Off'),syncTimer=null
+function sanitizeSyncObj(obj){
+ if(!obj||typeof obj!=='object')return null
+ const out={}
+ for(const [k,v] of Object.entries(obj)){
+  if(SB_STRIP.has(k))continue
+  out[k]=(k==='meta'&&v&&typeof v==='object')?sanitizeSyncObj(v):v
+ }
+ return out
+}
+function sanitizeProgressMap(p){
+ const out={}
+ if(!p||typeof p!=='object')return out
+ for(const [k,r] of Object.entries(p))if(r&&typeof r==='object')out[k]=sanitizeSyncObj(r)
+ return out
+}
 function mergeCloudProgress(remote){
  if(!remote||typeof remote!=='object')return false
  let changed=false
- for(const [k,r] of Object.entries(remote)){
-  if(!r||typeof r!=='object')continue
+ for(const [k,raw] of Object.entries(remote)){
+  const r=sanitizeSyncObj(raw)
+  if(!r)continue
   const cur=progress[k]
-  if(!cur||(r.updated||0)>(cur.updated||0)){progress[k]=r;changed=true}
+  if(!cur){progress[k]=r;changed=true;continue}
+  const diff=(r.updated||0)-(cur.updated||0)
+  if(diff>5000||(Math.abs(diff)<=5000&&((r.completed&&!cur.completed)||(Boolean(r.completed)===Boolean(cur.completed)&&(r.seconds||0)>(cur.seconds||0))))){
+   progress[k]=r;changed=true
+  }
  }
  if(changed){try{localStorage.cloudProgress=JSON.stringify(progress)}catch{}}
  return changed
 }
-function mergeCloudSaved(remote){
- if(!Array.isArray(remote))return false
+function mergeCloudSaved(remote,remoteRemoved){
  let changed=false
- for(const m of remote){
-  if(m&&m.name&&!saved.some(x=>sameMovie(x,m))){saved.push(m);changed=true}
+ if(remoteRemoved&&typeof remoteRemoved==='object'){
+  for(const [k,ts] of Object.entries(remoteRemoved)){
+   if(Number(ts||0)>Number(removedSaved[k]||0)){removedSaved[k]=Number(ts);changed=true}
+  }
+  try{localStorage.meloraRemovedSaved=JSON.stringify(removedSaved)}catch{}
  }
- if(changed){try{localStorage.saved=JSON.stringify(saved)}catch{}}
+ if(!Array.isArray(remote))return changed
+ const byKey=new Map()
+ for(const raw of [...saved,...remote]){
+  const m=sanitizeSyncObj(raw);if(!m||!m.name)continue
+  const k=canonicalId(m);if(!k)continue
+  const sAt=Number(m._savedAt||1),rAt=Number(removedSaved[k]||0)
+  if(rAt>=sAt){if(saved.some(x=>canonicalId(x)===k))changed=true;continue}
+  const prev=byKey.get(k)
+  if(!prev||sAt>Number(prev._savedAt||0))byKey.set(k,{...m,_savedAt:sAt})
+ }
+ const merged=[...byKey.values()]
+ if(merged.length!==saved.length)changed=true
+ saved=merged
+ try{localStorage.saved=JSON.stringify(saved)}catch{}
  return changed
 }
+async function sbRefreshSession(){
+ if(!sbSession?.refresh_token)return false
+ try{
+  const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{
+   method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},
+   body:JSON.stringify({refresh_token:sbSession.refresh_token})
+  })
+  if(!r.ok)return false
+  const d=await r.json()
+  if(d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);return true}
+ }catch{}
+ return false
+}
+function sbAuthHeaders(){
+ const tok=sbSession?.access_token||SB_KEY
+ return {apikey:SB_KEY,Authorization:'Bearer '+tok}
+}
 async function cloudPull(){
- if(!syncCode)return
+ if(!sbSession?.user?.id&&!syncCode)return
  syncStatus='Syncing…'
  try{
+  if(sbSession?.user?.id){
+   let r=await fetch(SB_URL+'/rest/v1/melora_user_state?user_id=eq.'+encodeURIComponent(sbSession.user.id)+'&select=*',{headers:sbAuthHeaders()})
+   if(r.status===401&&await sbRefreshSession())r=await fetch(SB_URL+'/rest/v1/melora_user_state?user_id=eq.'+encodeURIComponent(sbSession.user.id)+'&select=*',{headers:sbAuthHeaders()})
+   if(!r.ok)throw Error('HTTP '+r.status)
+   const rows=await r.json()
+   if(Array.isArray(rows)&&rows[0]){
+    const row=rows[0]
+    const pC=mergeCloudProgress(row.progress),sC=mergeCloudSaved(row.saved,row.removed)
+    const pl=row.prefs?.prefLang
+    if(pl&&audioLangs.includes(pl)&&pl!==prefLang){prefLang=localStorage.prefLang=pl;notifyAudio(prefLang)}
+    if(pC||sC){if(tab==='Home'){main.querySelector('.hero')?.refresh();watching()}else if(tab==='My list')select('My list')}
+    syncStatus='Synced'
+   }else await cloudPush(true)
+   return
+  }
   const r=await fetch(SB_URL+'/rest/v1/melora_sync?sync_code=eq.'+encodeURIComponent(syncCode)+'&select=*',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}})
   if(!r.ok)throw Error('HTTP '+r.status)
   const rows=await r.json()
   if(Array.isArray(rows)&&rows[0]){
    const row=rows[0]
-   const pChanged=mergeCloudProgress(row.progress)
-   const sChanged=mergeCloudSaved(row.saved)
-   if(row.pref_lang&&audioLangs.includes(row.pref_lang)&&row.pref_lang!==prefLang){
-    prefLang=localStorage.prefLang=row.pref_lang;notifyAudio(prefLang)
-   }
-   if(pChanged||sChanged){
-    if(tab==='Home'){main.querySelector('.hero')?.refresh();watching()}
-    else if(tab==='My list')select('My list')
-   }
+   const pC=mergeCloudProgress(row.progress),sC=mergeCloudSaved(row.saved,null)
+   if(row.pref_lang&&audioLangs.includes(row.pref_lang)&&row.pref_lang!==prefLang){prefLang=localStorage.prefLang=row.pref_lang;notifyAudio(prefLang)}
+   if(pC||sC){if(tab==='Home'){main.querySelector('.hero')?.refresh();watching()}else if(tab==='My list')select('My list')}
    syncStatus='Synced'
-  }else{
-   await cloudPush(true)
-  }
+  }else await cloudPush(true)
  }catch{syncStatus='Sync offline'}
 }
 async function cloudPush(immediate=false){
- if(!syncCode)return
+ if(!sbSession?.user?.id&&!syncCode)return
+ localStorage.meloraSyncDirty='1'
  clearTimeout(syncTimer)
  const run=async()=>{
   try{
    syncStatus='Saving…'
-   const r=await fetch(SB_URL+'/rest/v1/melora_sync',{
-    method:'POST',
-    headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},
-    body:JSON.stringify({sync_code:syncCode,saved:saved.slice(0,200),progress,pref_lang:prefLang,updated_at:new Date().toISOString()})
-   })
-   syncStatus=r.ok?'Synced':'Sync error'
-  }catch{syncStatus='Sync offline'}
+   const cleanProg=sanitizeProgressMap(progress)
+   const cleanSaved=saved.slice(0,200).map(sanitizeSyncObj).filter(Boolean)
+   let r
+   if(sbSession?.user?.id){
+    const body={user_id:sbSession.user.id,saved:cleanSaved,removed:removedSaved,progress:cleanProg,prefs:{prefLang},updated_at:new Date().toISOString()}
+    r=await fetch(SB_URL+'/rest/v1/melora_user_state',{method:'POST',headers:{...sbAuthHeaders(),'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify(body)})
+    if(r.status===401&&await sbRefreshSession())r=await fetch(SB_URL+'/rest/v1/melora_user_state',{method:'POST',headers:{...sbAuthHeaders(),'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify(body)})
+   }else{
+    r=await fetch(SB_URL+'/rest/v1/melora_sync',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({sync_code:syncCode,saved:cleanSaved,progress:cleanProg,pref_lang:prefLang,updated_at:new Date().toISOString()})})
+   }
+   if(r.ok){delete localStorage.meloraSyncDirty;syncStatus='Synced'}
+   else syncStatus='Queued offline'
+  }catch{syncStatus='Queued offline'}
  }
  if(immediate)return run()
  syncTimer=setTimeout(run,1200)
 }
+window.addEventListener('online',()=>{if((sbSession?.user?.id||syncCode)&&localStorage.meloraSyncDirty)cloudPush(true)})
 function openCloudSync(trigger){
- const sheet=makeSheet(document.body,'Cloud sync','Sync My List, Continue Watching, and Watch History across your devices via Supabase.')
- const inp=el(sheet.items,'input');inp.placeholder='Enter sync code (e.g. MELORA-HOME)';inp.value=syncCode;inp.style.marginBottom='10px'
- const note=el(sheet.items,'p','Status: '+syncStatus)
- button(sheet.items,'Save & sync now',async()=>{
-  const code=inp.value.trim().toUpperCase()
-  if(code.length<4){note.textContent='Enter at least 4 characters.';return}
-  syncCode=localStorage.meloraSyncCode=code
-  note.textContent='Syncing…'
-  await cloudPull();await cloudPush(true)
-  note.textContent='Status: '+syncStatus+' ('+syncCode+')'
- })
- button(sheet.items,'Generate new sync code',async()=>{
-  const code='MELORA-'+Math.random().toString(36).slice(2,6).toUpperCase()
-  inp.value=code;syncCode=localStorage.meloraSyncCode=code
-  note.textContent='Syncing…'
-  await cloudPush(true)
-  note.textContent='Status: '+syncStatus+' ('+syncCode+')'
- })
- if(syncCode)button(sheet.items,'Turn off cloud sync',()=>{
-  syncCode='';delete localStorage.meloraSyncCode;syncStatus='Off';closeSheet()
- })
+ const sheet=makeSheet(document.body,'Cloud sync','Optional account or sync-code backup for Continue Watching and My List. Local use never requires an account.')
+ const note=el(sheet.items,'p','Status: '+syncStatus+(sbSession?.user?.email?' · '+sbSession.user.email:''))
+ if(sbSession?.user){
+  button(sheet.items,'Sync now',async()=>{note.textContent='Syncing…';await cloudPull();await cloudPush(true);note.textContent='Status: '+syncStatus+' · '+sbSession.user.email})
+  const pairInp=el(sheet.items,'input');pairInp.placeholder='Enter 6-char TV code (e.g. MLR742)';pairInp.style.margin='8px 0'
+  button(sheet.items,'Approve TV pairing code',async()=>{
+   const pc=pairInp.value.trim().toUpperCase()
+   if(pc.length<6){note.textContent='Enter the 6-character TV code.';return}
+   const r=await fetch(SB_URL+'/rest/v1/melora_pair_codes?code=eq.'+encodeURIComponent(pc),{
+    method:'PATCH',headers:{...sbAuthHeaders(),'Content-Type':'application/json',Prefer:'return=representation'},
+    body:JSON.stringify({user_id:sbSession.user.id,refresh_token:sbSession.refresh_token,status:'approved'})
+   })
+   const rows=r.ok?await r.json():[]
+   note.textContent=rows.length?'TV paired successfully!':'Invalid or expired TV code.'
+  })
+  button(sheet.items,'Sign out (keep local data)',()=>{
+   sbSession=null;delete localStorage.meloraSbSession;syncStatus='Off';closeSheet()
+  })
+  button(sheet.items,'Delete cloud account & data',async()=>{
+   if(note.dataset.confirm!=='1'){note.dataset.confirm='1';note.textContent='Tap Delete again to permanently delete your cloud account and sync data.';return}
+   const r=await fetch(SB_URL+'/rest/v1/rpc/delete_my_melora_account',{method:'POST',headers:sbAuthHeaders()})
+   if(r.ok){sbSession=null;delete localStorage.meloraSbSession;syncStatus='Deleted';closeSheet()}
+   else note.textContent='Could not delete cloud account right now.'
+  })
+ }else{
+  const email=el(sheet.items,'input');email.type='email';email.placeholder='Email address';email.style.marginBottom='8px'
+  const pass=el(sheet.items,'input');pass.type='password';pass.placeholder='Password (min 6 chars)';pass.style.marginBottom='8px'
+  button(sheet.items,'Sign in with email',async()=>{
+   note.textContent='Signing in…'
+   const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email.value.trim(),password:pass.value})})
+   const d=await r.json()
+   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);await cloudPull();closeSheet();openProfile()}
+   else note.textContent=d.error_description||d.msg||'Sign in failed.'
+  })
+  button(sheet.items,'Create free account',async()=>{
+   note.textContent='Creating account…'
+   const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email.value.trim(),password:pass.value})})
+   const d=await r.json()
+   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);await cloudPush(true);closeSheet();openProfile()}
+   else if(r.ok)note.textContent='Check your email to confirm your account, then sign in.'
+   else note.textContent=d.error_description||d.msg||'Could not create account.'
+  })
+  const inp=el(sheet.items,'input');inp.placeholder='Or enter quick Sync Code (e.g. MELORA-HOME)';inp.value=syncCode;inp.style.margin='10px 0 8px'
+  button(sheet.items,'Use quick Sync Code',async()=>{
+   const code=inp.value.trim().toUpperCase()
+   if(code.length<4){note.textContent='Enter at least 4 characters.';return}
+   syncCode=localStorage.meloraSyncCode=code
+   note.textContent='Syncing…';await cloudPull();await cloudPush(true)
+   note.textContent='Status: '+syncStatus+' ('+syncCode+')'
+  })
+  if(syncCode)button(sheet.items,'Turn off sync code',()=>{syncCode='';delete localStorage.meloraSyncCode;syncStatus='Off';closeSheet()})
+ }
  showSheet(sheet,trigger)
 }
 function openProfile(){
@@ -891,7 +993,7 @@ function openProfile(){
  el(pinfo,'small',`${saved.length} saved · ${watchCount} watching · ${doneCount} watched`)
  button(sheet.items,'My List & Watch History',()=>{closeSheet();select('My list')})
  button(sheet.items,'Preferred audio · '+prefLang,()=>{closeSheet();selectAudio(trigger)})
- button(sheet.items,'Cloud sync · '+(syncCode?syncCode+' ('+syncStatus+')':'Off'),()=>{closeSheet();openCloudSync(trigger)})
+ button(sheet.items,'Cloud sync · '+(sbSession?.user?.email?(sbSession.user.email+' ('+syncStatus+')'):(syncCode?syncCode+' ('+syncStatus+')':'Off')),()=>{closeSheet();openCloudSync(trigger)})
  button(sheet.items,'Providers · browse websites',()=>{closeSheet();select('Providers')})
  profileUpdateButton=button(sheet.items,updateActionLabel(updateState),()=>triggerAppUpdate())
  profileUpdateButton.classList.toggle('update-ready',Boolean(updateState.available))
@@ -924,7 +1026,16 @@ function sendRecEvent(action,m){
 function saveButton(row,m){
  const b=button(row,'',()=>{
   const removing=saved.some(x=>sameMovie(x,m))
-  saved=removing?saved.filter(x=>!sameMovie(x,m)):[m,...saved]
+  const now=Date.now()
+  const cid=canonicalId(m)
+  if(removing){
+   saved=saved.filter(x=>!sameMovie(x,m))
+   if(cid){removedSaved[cid]=now;try{localStorage.meloraRemovedSaved=JSON.stringify(removedSaved)}catch{}}
+  }else{
+   const item=Object.assign({},m,{_savedAt:now})
+   saved=[item,...saved]
+   if(cid&&removedSaved[cid]){delete removedSaved[cid];try{localStorage.meloraRemovedSaved=JSON.stringify(removedSaved)}catch{}}
+  }
   localStorage.saved=JSON.stringify(saved)
   b.refresh()
   sendRecEvent(removing?'unsave':'save',m)

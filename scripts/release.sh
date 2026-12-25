@@ -70,29 +70,36 @@ SHA_FILES=(melora-movies-tv.apk melora-movies.apk Melora-Setup.exe Melora-Portab
 node -e '
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const [outDir, version, vcode, tag, repo, notes] = process.argv.slice(1);
+const channel = process.env.CHANNEL || (tag.includes("-beta") || tag.includes("-rc") ? "beta" : "stable");
 const base = `https://github.com/${repo}/releases/download/${tag}`;
 const sha = f => crypto.createHash("sha256").update(fs.readFileSync(path.join(outDir, f))).digest("hex");
+const size = f => fs.statSync(path.join(outDir, f)).size;
 const assets = {
-  "android-tv": { url: `${base}/melora-movies-tv.apk`, sha256: sha("melora-movies-tv.apk") },
-  "android-mobile": { url: `${base}/melora-movies.apk`, sha256: sha("melora-movies.apk") },
-  "windows-setup": { url: `${base}/Melora-Setup.exe`, sha256: sha("Melora-Setup.exe") },
-  "windows-portable": { url: `${base}/Melora-Portable.exe`, sha256: sha("Melora-Portable.exe") },
-  "linux": { url: `${base}/melora-desktop-linux.tar.gz`, sha256: sha("melora-desktop-linux.tar.gz") }
+  "android-tv": { url: `${base}/melora-movies-tv.apk`, sha256: sha("melora-movies-tv.apk"), sizeBytes: size("melora-movies-tv.apk"), minOs: "Android TV 8.0+ (API 26)" },
+  "android-mobile": { url: `${base}/melora-movies.apk`, sha256: sha("melora-movies.apk"), sizeBytes: size("melora-movies.apk"), minOs: "Android 8.0+ (API 26)" },
+  "windows-setup": { url: `${base}/Melora-Setup.exe`, sha256: sha("Melora-Setup.exe"), sizeBytes: size("Melora-Setup.exe"), minOs: "Windows 10/11 (x64)" },
+  "windows-portable": { url: `${base}/Melora-Portable.exe`, sha256: sha("Melora-Portable.exe"), sizeBytes: size("Melora-Portable.exe"), minOs: "Windows 10/11 (x64)" },
+  "linux": { url: `${base}/melora-desktop-linux.tar.gz`, sha256: sha("melora-desktop-linux.tar.gz"), sizeBytes: size("melora-desktop-linux.tar.gz"), minOs: "Linux (x64)" }
 };
 if (fs.existsSync(path.join(outDir, "Melora-Movies-arm64.dmg"))) {
-  assets["macos-arm64"] = { url: `${base}/Melora-Movies-arm64.dmg`, sha256: sha("Melora-Movies-arm64.dmg") };
+  assets["macos-arm64"] = { url: `${base}/Melora-Movies-arm64.dmg`, sha256: sha("Melora-Movies-arm64.dmg"), sizeBytes: size("Melora-Movies-arm64.dmg"), minOs: "macOS 12+ (Apple Silicon)" };
 }
 if (fs.existsSync(path.join(outDir, "Melora-Movies-x64.dmg"))) {
-  assets["macos-x64"] = { url: `${base}/Melora-Movies-x64.dmg`, sha256: sha("Melora-Movies-x64.dmg") };
+  assets["macos-x64"] = { url: `${base}/Melora-Movies-x64.dmg`, sha256: sha("Melora-Movies-x64.dmg"), sizeBytes: size("Melora-Movies-x64.dmg"), minOs: "macOS 12+ (Intel)" };
 }
 const manifest = {
   version,
   versionCode: Number(vcode),
+  channel,
+  forced: false,
+  publishedAt: new Date().toISOString(),
   notes,
   releaseUrl: `https://github.com/${repo}/releases/tag/${tag}`,
   assets
 };
-fs.writeFileSync(path.join(outDir, "update.json"), JSON.stringify(manifest, null, 2) + "\n");
+const outName = channel === "beta" ? "update-beta.json" : "update.json";
+fs.writeFileSync(path.join(outDir, outName), JSON.stringify(manifest, null, 2) + "\n");
+if (channel === "beta") fs.writeFileSync(path.join(outDir, "update.json"), JSON.stringify(manifest, null, 2) + "\n");
 ' "$OUT" "$VERSION" "$VCODE" "$TAG" "$REPO" "$NOTES"
 
 echo "==> Release artifacts ready in $OUT:"

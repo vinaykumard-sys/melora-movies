@@ -1,0 +1,55 @@
+{
+  "repository": "vinaykumard-sys/melora-movies",
+  "latestStable": "v2.9.2",
+  "releases": [
+    {
+      "tag": "v2.9.2",
+      "version": "2.9.2",
+      "channel": "stable",
+      "publishedAt": "2026-12-25",
+      "releaseUrl": "https://github.com/vinaykumard-sys/melora-movies/releases/tag/v2.9.2",
+      "notes": "Cross-device Supabase sync, TV 6-character pairing codes, SHA-256 OTA updater channels, and the dedicated MELORA MOVIES website.",
+      "assets": {
+        "android-mobile": {
+          "name": "melora-movies.apk",
+          "url": "https://github.com/vinaykumard-sys/melora-movies/releases/download/v2.9.2/melora-movies.apk",
+          "minOs": "Android 8.0+ (API 26)",
+          "sizeLabel": "Check release"
+        },
+        "android-tv": {
+          "name": "melora-movies-tv.apk",
+          "url": "https://github.com/vinaykumard-sys/melora-movies/releases/download/v2.9.2/melora-movies-tv.apk",
+          "minOs": "Android TV 8.0+ (API 26)",
+          "sizeLabel": "Check release"
+        },
+        "linux": {
+          "name": "melora-desktop-linux.tar.gz",
+          "url": "https://github.com/vinaykumard-sys/melora-movies/releases/download/v2.9.2/melora-desktop-linux.tar.gz",
+          "minOs": "Linux (x64)",
+          "sizeLabel": "Check release"
+        },
+        "windows-setup": {
+          "name": "Melora-Setup.exe",
+          "url": null,
+          "minOs": "Windows 10/11 (x64)",
+          "sizeLabel": "Coming soon"
+        },
+        "macos-arm64": {
+          "name": "Melora-Movies-arm64.dmg",
+          "url": null,
+          "minOs": "macOS 12+ (Apple Silicon / Intel)",
+          "sizeLabel": "Coming soon"
+        }
+      }
+    },
+    {
+      "tag": "v2.9.0",
+      "version": "2.9.0",
+      "channel": "stable",
+      "publishedAt": "2026-12-24",
+      "releaseUrl": "https://github.com/vinaykumard-sys/melora-movies/releases/tag/v2.9.0",
+      "notes": "Official Melora Movies brand identity, Desktop & Android TV UI expansion, and automated GitHub Releases pipeline.",
+      "assets": {}
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 # Melora Movies — Supabase Cloud Sync
 
-Melora Movies syncs **My List**, **Watch History**, **Continue Watching**, and **Preferred Audio** across Android Mobile, Android TV, and Desktop using Supabase PostgREST.
+Melora Movies supports optional cross-device sync for **Continue Watching**, **Watch History**, **My List** (with removal tombstones), and **Playback Preferences** across Android Mobile, Android TV, and Desktop. Local-only use requires no account.
 
-## One-Time Setup
+## Migrations
 1. Open your Supabase Dashboard → **SQL Editor**.
-2. Paste and run [`schema.sql`](./schema.sql).
-3. In any Melora Movies app, open **My Melora Movies** (Profile / Settings) → **Cloud sync**, enter or generate a **Sync code** (for example, `MELORA-HOME`), and use the same code on your other devices.
+2. Run [`migrations/001_user_sync.sql`](./migrations/001_user_sync.sql) for per-user RLS-protected sync (`melora_user_state`), short-lived TV pairing (`melora_pair_codes`), and self-service account deletion (`delete_my_melora_account()`).
+3. *(Legacy optional)* [`schema.sql`](./schema.sql) is kept for simple sync-code testing.

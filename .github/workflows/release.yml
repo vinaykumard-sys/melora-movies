@@ -83,17 +83,22 @@ jobs:
           node -e '
             const fs = require("fs"), path = require("path"), crypto = require("crypto");
             const [outDir, version, vcode, tag, repo] = process.argv.slice(1);
+            const channel = (tag.includes("-beta") || tag.includes("-rc")) ? "beta" : "stable";
             const base = `https://github.com/${repo}/releases/download/${tag}`;
             const sha = f => crypto.createHash("sha256").update(fs.readFileSync(path.join(outDir, f))).digest("hex");
+            const size = f => fs.statSync(path.join(outDir, f)).size;
             const manifest = {
               version,
               versionCode: Number(vcode),
+              channel,
+              forced: false,
+              publishedAt: new Date().toISOString(),
               notes: `Melora Movies ${tag} — Android Mobile, Android TV, and Linux Desktop release.`,
               releaseUrl: `https://github.com/${repo}/releases/tag/${tag}`,
               assets: {
-                "android-mobile": { url: `${base}/melora-movies.apk`, sha256: sha("melora-movies.apk") },
-                "android-tv": { url: `${base}/melora-movies-tv.apk`, sha256: sha("melora-movies-tv.apk") },
-                "linux": { url: `${base}/melora-desktop-linux.tar.gz`, sha256: sha("melora-desktop-linux.tar.gz") }
+                "android-mobile": { url: `${base}/melora-movies.apk`, sha256: sha("melora-movies.apk"), sizeBytes: size("melora-movies.apk"), minOs: "Android 8.0+ (API 26)" },
+                "android-tv": { url: `${base}/melora-movies-tv.apk`, sha256: sha("melora-movies-tv.apk"), sizeBytes: size("melora-movies-tv.apk"), minOs: "Android TV 8.0+ (API 26)" },
+                "linux": { url: `${base}/melora-desktop-linux.tar.gz`, sha256: sha("melora-desktop-linux.tar.gz"), sizeBytes: size("melora-desktop-linux.tar.gz"), minOs: "Linux (x64)" }
               }
             };
             fs.writeFileSync(path.join(outDir, "update.json"), JSON.stringify(manifest, null, 2) + "\n");
