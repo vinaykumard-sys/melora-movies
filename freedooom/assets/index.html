@@ -219,22 +219,91 @@ aside>small:empty,.ep-host:empty,.similar-host:empty{display:none}
 .drawer footer div{font-variant-numeric:tabular-nums}
 @media(hover:hover){button:not(:focus):hover{background-color:#ffffff24;color:#fff}.poster:not(:focus):hover,.category:hover{outline:.15vw solid #ffffffb8;outline-offset:.12vw}}
 @keyframes drawer{from{opacity:.7;transform:translateX(12%)}}
+@keyframes heroKenBurns{0%{transform:scale(1) translate3d(0,0,0)}100%{transform:scale(1.06) translate3d(-1%,-0.6%,0)}}
+@keyframes detailBackdrop{from{opacity:.15;transform:scale(1.07)}to{opacity:1;transform:scale(1)}}
+@keyframes detailChildIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes savePop{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes msSweep{0%{opacity:0;clip-path:inset(0 100% 0 0)}45%{opacity:.95;clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(0 0 0 100%)}}
+@keyframes msParticle{0%{opacity:0;transform:translate3d(0,12px,0) scale(.4)}35%{opacity:.8}100%{opacity:0;transform:translate3d(var(--px,0px),var(--py,-28px),0) scale(1)}}
+@keyframes msDraw{0%{stroke-dashoffset:420;opacity:0}18%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes msFill{0%{opacity:0}100%{opacity:1}}
+@keyframes msPlay{0%{opacity:0;transform:scale(.6);filter:drop-shadow(0 0 0 #f20d2d00)}60%{opacity:1;transform:scale(1.08);filter:drop-shadow(0 0 18px #f20d2dcc)}100%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 10px #f20d2d88)}}
+@keyframes msWord{0%{opacity:0;letter-spacing:.38em;transform:translateY(8px)}100%{opacity:1;letter-spacing:.26em;transform:translateY(0)}}
+@keyframes msSub{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes msBurst{0%{opacity:0;transform:scale(.45)}45%{opacity:.85}100%{opacity:.22;transform:scale(1.15)}}
 @media(prefers-reduced-motion:no-preference){
  .drawer{animation:drawer 200ms var(--ease)}
+ .hero .artwork img{animation:heroKenBurns 18s ease-in-out infinite alternate;will-change:transform}
+ .poster{transition:transform 180ms var(--ease),box-shadow 180ms var(--ease),outline-color 180ms var(--ease)}
+ .poster:focus{outline:.22vw solid #f20d2d!important;outline-offset:.18vw;box-shadow:0 16px 34px #000c,0 0 24px #f20d2d44!important}
+ aside:not([hidden]) .artwork img{animation:detailBackdrop 520ms var(--ease) both}
+ aside:not([hidden]) h1{animation:detailChildIn 320ms var(--ease) 60ms both}
+ aside:not([hidden])>p{animation:detailChildIn 340ms var(--ease) 110ms both}
+ aside:not([hidden])>.row{animation:detailChildIn 360ms var(--ease) 150ms both}
+ .save[aria-pressed=true]{animation:savePop 280ms var(--ease)}
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{transition:none!important;animation:none!important;scale:1!important}
  .category:focus:before{transform:none}
+ #melora-splash{display:none!important}
 }
 .sr-only{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden}
 .strip .poster.spot .fallback span{display:none}
+#melora-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#050505;overflow:hidden;contain:strict;transition:opacity 420ms var(--ease),transform 420ms var(--ease)}
+#melora-splash.done{opacity:0;transform:scale(1.03);pointer-events:none}
+#melora-splash .ms-stage{position:relative;display:grid;justify-items:center;gap:10px;padding:24px;text-align:center}
+#melora-splash .ms-burst{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#f20d2d44 0%,#d9d9df14 38%,transparent 70%);opacity:0;pointer-events:none;animation:msBurst 1.3s var(--ease) .75s forwards}
+#melora-splash .ms-beam{position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,#f20d2d,#ff6b7d,#f20d2d,transparent);box-shadow:0 0 18px #f20d2d;opacity:0;animation:msSweep .85s var(--ease) .08s forwards}
+#melora-splash .ms-particles{position:absolute;inset:-40px;pointer-events:none}
+#melora-splash .ms-p{position:absolute;left:50%;top:45%;width:4px;height:4px;border-radius:50%;background:#d9d9df;opacity:0;animation:msParticle 1.35s var(--ease) var(--pd,.25s) forwards}
+#melora-splash .ms-p.red{background:#f20d2d;box-shadow:0 0 8px #f20d2d}
+#melora-splash svg{width:112px;height:112px;position:relative;z-index:1;overflow:visible}
+#melora-splash .ms-outline{fill:none;stroke:#d9d9df;stroke-width:2.4;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420;animation:msDraw .75s var(--ease) .28s forwards}
+#melora-splash .ms-fill{opacity:0;animation:msFill .45s var(--ease) .78s forwards}
+#melora-splash .ms-play{opacity:0;transform-origin:64px 82px;animation:msPlay .55s var(--ease) .95s forwards}
+#melora-splash .ms-word{font-family:var(--font-display);font-weight:800;font-size:32px;letter-spacing:.26em;background:linear-gradient(180deg,#fff 10%,#b9bac6 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;opacity:0;animation:msWord .5s var(--ease) 1.05s forwards}
+#melora-splash .ms-sub{font-size:13px;font-weight:700;letter-spacing:.52em;color:#f20d2d;opacity:0;animation:msSub .45s var(--ease) 1.22s forwards}
+#melora-splash.quick .ms-beam{animation-duration:.35s;animation-delay:0s}
+#melora-splash.quick .ms-outline{animation-duration:.3s;animation-delay:.05s}
+#melora-splash.quick .ms-fill{animation-duration:.25s;animation-delay:.2s}
+#melora-splash.quick .ms-play{animation-duration:.25s;animation-delay:.25s}
+#melora-splash.quick .ms-word{animation-duration:.25s;animation-delay:.28s}
+#melora-splash.quick .ms-sub{animation-duration:.2s;animation-delay:.34s}
+#melora-splash.quick .ms-burst{animation-duration:.4s;animation-delay:.2s}
 .startup{height:75vh;display:grid;align-content:center;justify-items:center;gap:1.6vw;text-align:center}
-.startup:before{content:"";width:3.2vw;height:3.2vw;border-radius:50%;border:.3vw solid #ffffff24;border-top-color:var(--red)}
+.startup:before{content:"";width:3.4vw;height:3.4vw;border-radius:50%;background:radial-gradient(circle,#050505 34%,transparent 36%),conic-gradient(from 0deg,#f20d2d 0 70deg,#ffffff28 70deg 180deg,#f20d2d 180deg 250deg,#ffffff28 250deg 360deg);-webkit-mask:radial-gradient(circle,transparent 38%,#000 40%);mask:radial-gradient(circle,transparent 38%,#000 40%)}
 .startup.failed:before{display:none}
 .startup p{max-width:34vw;color:var(--muted)}
 @keyframes spin{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:no-preference){.startup:before{animation:spin 850ms linear infinite}}
+@media(prefers-reduced-motion:no-preference){.startup:before{animation:spin 1.1s linear infinite}}
 </style>
+<div id="melora-splash" aria-hidden="true">
+ <div class="ms-beam"></div>
+ <div class="ms-stage">
+  <div class="ms-burst"></div>
+  <div class="ms-particles">
+   <span class="ms-p" style="--px:-82px;--py:-54px;--pd:.22s"></span>
+   <span class="ms-p red" style="--px:88px;--py:-44px;--pd:.28s"></span>
+   <span class="ms-p" style="--px:-64px;--py:44px;--pd:.34s"></span>
+   <span class="ms-p red" style="--px:74px;--py:50px;--pd:.30s"></span>
+   <span class="ms-p" style="--px:-22px;--py:-76px;--pd:.26s"></span>
+   <span class="ms-p" style="--px:30px;--py:68px;--pd:.38s"></span>
+  </div>
+  <svg viewBox="0 0 128 128" aria-hidden="true">
+   <defs><linearGradient id="msAg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#d9d9df"/><stop offset="100%" stop-color="#8b8c98"/></linearGradient></defs>
+   <path class="ms-outline" d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35ZM26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z"/>
+   <g class="ms-fill">
+    <path fill="url(#msAg)" d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z"/>
+    <path fill="#A60018" d="M44 35H84V39H44Z"/>
+    <path fill="url(#msAg)" d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z"/>
+    <path fill="#F20D2D" d="M84 100L80 68L94 42L102 100Z"/>
+   </g>
+   <polygon class="ms-play" points="57,72 74,82 57,92" fill="#F20D2D" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>
+  <div class="ms-word">MELORA</div>
+  <div class="ms-sub">MOVIES</div>
+ </div>
+</div>
 <template id="letter"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true"><path fill="#D9D9DF" d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z"/><path fill="#A60018" d="M44 35H84V39H44Z"/><path fill="#D9D9DF" d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z"/><path fill="#F20D2D" d="M84 100L80 68L94 42L102 100Z"/><polygon points="57,72 74,82 57,92" fill="#F20D2D"/></svg></template>
 <header aria-label="Browse">
  <button class="profile" aria-label="My Melora Movies" aria-haspopup="dialog" aria-expanded="false">
@@ -245,6 +314,27 @@ aside>small:empty,.ep-host:empty,.similar-host:empty{display:none}
 </header>
 <main><div class="startup" role="status">Loading library…</div></main><aside hidden aria-label="Title details"></aside>
 <script>
+function playMeloraIntroSound(force=false){
+ try{
+  if(!force&&localStorage.meloraIntroSound!=='1')return
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return
+  const ctx=new AC(),t=ctx.currentTime
+  const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.06,t+0.18);g.gain.exponentialRampToValueAtTime(0.0001,t+1.25);g.connect(ctx.destination)
+  const o1=ctx.createOscillator(),o2=ctx.createOscillator();o1.type='triangle';o2.type='sine';o1.frequency.setValueAtTime(98,t);o2.frequency.setValueAtTime(146.8,t);o1.connect(g);o2.connect(g);o1.start(t);o2.start(t);o1.stop(t+1.3);o2.stop(t+1.3)
+ }catch{}
+}
+;(function runMeloraSplash(){
+ const el=document.getElementById('melora-splash');if(!el)return
+ const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(reduce){el.remove();return}
+ const seen=sessionStorage.meloraSplashSeen==='1'
+ if(seen)el.classList.add('quick')
+ sessionStorage.meloraSplashSeen='1'
+ playMeloraIntroSound(false)
+ const hide=()=>{if(!el.isConnected)return;el.classList.add('done');setTimeout(()=>el.remove(),450)}
+ el.addEventListener('click',hide,{once:true})
+ setTimeout(hide,seen?750:2050)
+})();
 const $=s=>document.querySelector(s), main=$('main'), detail=$('aside'), nav=$('header')
 const tm='/tmdb.'
 const cine='https://v3-cinemeta.strem.io/'
@@ -856,6 +946,7 @@ function openProfile(){
  const sheet=makeSheet(document.body,'My Melora Movies','')
  for(const name of ['My list','Providers'])button(sheet.items,name,()=>{closeSheet();select(name)})
  button(sheet.items,'Preferred audio · '+prefLang,()=>{closeSheet();selectAudio(trigger)})
+ button(sheet.items,'Intro sound · '+(localStorage.meloraIntroSound==='1'?'On':'Muted'),()=>{const on=localStorage.meloraIntroSound!=='1';localStorage.meloraIntroSound=on?'1':'0';if(on)playMeloraIntroSound(true);closeSheet();openProfile()})
  button(sheet.items,'Cloud sync · '+(sbSession?.user?.email?(sbSession.user.email+' ('+syncStatus+')'):(syncCode?syncCode+' ('+syncStatus+')':'Off')),()=>{closeSheet();openCloudSync(trigger)})
  profileUpdateButton=button(sheet.items,updateActionLabel(updateState),()=>triggerAppUpdate())
  profileUpdateButton.classList.toggle('update-ready',Boolean(updateState.available))

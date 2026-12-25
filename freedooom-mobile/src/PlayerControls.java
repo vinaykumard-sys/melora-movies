@@ -658,7 +658,12 @@ final class PlayerControls extends FrameLayout {
             ink.setColor(TvUi.RED);
             canvas.drawLine(pad, mid, Math.max(pad, x), mid, ink);
             ink.setStyle(Paint.Style.FILL);
-            canvas.drawCircle(x, mid, dp(dragging ? 10 : 7), ink);
+            if (dragging) {
+                ink.setColor(0xffffffff);
+                canvas.drawCircle(x, mid, dp(12), ink);
+            }
+            ink.setColor(TvUi.RED);
+            canvas.drawCircle(x, mid, dp(dragging ? 9 : 7), ink);
         }
     }
 

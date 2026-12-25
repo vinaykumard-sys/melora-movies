@@ -25,8 +25,8 @@
  .fd-desktop main,.fd-desktop aside{margin-left:72px;width:calc(100vw - 72px)}
 }
 .fd-desktop .hero button:hover:not(:focus),.fd-desktop aside button:hover:not(:focus),.fd-desktop .page button:hover:not(:focus){filter:brightness(1.16)}
-.fd-desktop .poster{transition:transform 160ms cubic-bezier(.2,0,0,1),box-shadow 160ms cubic-bezier(.2,0,0,1)}
-.fd-desktop .poster:hover:not(:focus):not(.spot){transform:translateY(-3px);box-shadow:0 0 0 2px #f20d2d,0 12px 26px #000a;z-index:1}
+.fd-desktop .poster{transition:transform 180ms cubic-bezier(.2,0,0,1),box-shadow 180ms cubic-bezier(.2,0,0,1)}
+.fd-desktop .poster:hover:not(:focus):not(.spot){transform:perspective(700px) translateY(-4px) scale(1.03);box-shadow:0 0 0 2px #f20d2d,0 16px 32px #000c,0 0 20px #f20d2d33;z-index:1}
 .fd-desktop .poster:hover:not(:focus) img{filter:brightness(1.08)}
 .fd-desktop .grid button:hover:not(:focus),.fd-desktop .entries button:hover:not(:focus){box-shadow:0 0 0 2px #ffffffb0}
 
@@ -42,7 +42,7 @@
  animation:fd-fade 160ms ease-out}
 .fd-overlay[hidden]{display:none}
 .fd-resolver .box{width:min(640px,72vw);text-align:center}
-.fd-resolver .spin{width:46px;height:46px;margin:0 auto 26px;border-radius:50%;border:3px solid #ffffff26;border-top-color:#f20d2d;animation:fd-spin .9s linear infinite}
+.fd-resolver .spin{width:48px;height:48px;margin:0 auto 26px;border-radius:50%;background:radial-gradient(circle,#050505 34%,transparent 36%),conic-gradient(from 0deg,#f20d2d 0 70deg,#ffffff28 70deg 180deg,#f20d2d 180deg 250deg,#ffffff28 250deg 360deg);-webkit-mask:radial-gradient(circle,transparent 38%,#000 40%);mask:radial-gradient(circle,transparent 38%,#000 40%);animation:fd-spin 1.1s linear infinite}
 .fd-resolver h2{font-family:var(--font-display,inherit);font-size:clamp(22px,2.3vw,40px);font-weight:800;letter-spacing:-.02em;margin:0 0 14px;line-height:1.1}
 .fd-resolver .status{font-size:clamp(15px,1.25vw,22px);font-weight:600;color:#ffffffe6;min-height:1.4em}
 .fd-resolver .detail{font-size:clamp(13px,1vw,17px);color:#ffffff99;margin-top:10px;white-space:pre-line;min-height:1.3em}
