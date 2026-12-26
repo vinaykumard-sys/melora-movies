@@ -10,12 +10,12 @@
 :root{
  --font-ui:"Inter","Noto Sans",system-ui,-apple-system,sans-serif;
  --font-display:"Plus Jakarta Sans","Inter","Noto Sans",system-ui,sans-serif;
- --bg:#050505;--surface:#111111;--card:#171717;--surface-2:#1e1e22;--surface-3:#28282e;
- --red:#f20d2d;--red-deep:#a60018;--silver:#d9d9df;--warm:#ff5e3a;--green:#46d369;
- --border:#ffffff14;--muted:#9a9aa4;--text-2:#e4e4ea;
+ --bg:#09090B;--surface:#141418;--card:#141418;--surface-2:#1C1C22;--surface-3:#27272F;
+ --red:#E50914;--red-hover:#F42A35;--red-deep:#A60018;--silver:#E4E4E7;--warm:#ff5e3a;--green:#46d369;
+ --border:#27272F;--muted:#A1A1AA;--subtle:#71717A;--text-2:#E4E4E7;
  --gutter:16px;--top:58px;--tabs:64px;
  --tile:clamp(108px,30vw,168px);
- --ease:cubic-bezier(.2,0,0,1);
+ --ease:cubic-bezier(.22,1,.36,1);
  color-scheme:dark;background:var(--bg);color:#fff;
  font:400 15px/1.4 var(--font-ui);
  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
@@ -78,23 +78,24 @@ p{font-size:14px;line-height:1.5;color:var(--text-2)}
 .timeline{height:3px;background:#ffffff30;border-radius:99px;overflow:hidden;width:100%}
 .timeline i,.prog i{display:block;height:100%;background:var(--red);border-radius:99px}
 
-/* Hero (edge-to-edge cinema) */
-.hero{position:relative;margin:0 0 22px;min-height:66vh;max-height:76vh;aspect-ratio:4/5;width:100%;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:calc(var(--top) + 18px) var(--gutter) 18px;background:var(--surface)}
-.artwork{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#09090b}
+/* Hero (Compact Cinematic Stage) */
+.hero{position:relative;margin:0 0 18px;min-height:48vh;max-height:58vh;aspect-ratio:4/4.4;width:100%;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:calc(var(--top) + 14px) var(--gutter) 16px;background:var(--surface)}
+.artwork{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#09090B}
 .artwork img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;opacity:0;transition:opacity 280ms var(--ease)}
 .artwork img.ready{opacity:1}
-.artwork:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#05050580 0%,transparent 28%,#05050588 58%,#050505e8 82%,#050505 100%)}
+.artwork:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#09090B90 0%,transparent 28%,#09090B99 56%,#09090Beb 82%,#09090B 100%)}
 .hero .kind{justify-content:center}
-.hero h1{font-size:32px;text-shadow:0 4px 20px #000c;max-width:100%}
-.hero h1.long{font-size:24px}
+.hero h1{font-size:28px;text-shadow:0 4px 20px #000c;max-width:100%}
+.hero h1.long{font-size:22px}
 .hero .meta{justify-content:center;margin:6px 0 6px}
-.hero>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:92%;font-size:13.5px;color:#d0d0da;margin:0 0 14px;text-shadow:0 1px 8px #000c}
-.hero .timeline{width:58%;margin:0 0 12px}
-.hero .row{display:grid;grid-template-columns:1fr 1fr 46px;gap:10px;width:100%;max-width:440px}
-.hero .row button{height:46px;border-radius:10px;font-size:15px;font-weight:700;background:#ffffff24;color:#fff;border:1px solid #ffffff1a;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.hero .row .play{background:#fff;color:#050505;border-color:transparent;box-shadow:0 8px 24px #00000066}
+.hero>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:92%;font-size:13.5px;color:#d0d0da;margin:0 0 12px;text-shadow:0 1px 8px #000c}
+.hero .timeline{width:58%;margin:0 0 10px}
+.hero .row{display:grid;grid-template-columns:1fr 1fr auto 46px;gap:8px;width:100%;max-width:460px}
+.hero .row button{min-height:46px;height:46px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:700;background:#ffffff24;color:#fff;border:1px solid #ffffff1a;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.hero .row .play{background:#fff;color:#09090B;border-color:transparent;box-shadow:0 8px 24px #00000066}
+.hero .row .preview-btn{background:rgba(229,9,20,0.22);border-color:rgba(229,9,20,0.5);color:#fff}
 .hero .row .info .icon{width:18px;height:18px}
-.hero .save{padding:0}
+.hero .save{padding:0;min-width:46px}
 .hero .save .label{display:none}
 .hero-dots{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px}
 .hero-dots button{width:7px;height:7px;border-radius:99px;background:#ffffff40;padding:0;transition:width 200ms var(--ease),background-color 200ms var(--ease)}
@@ -358,6 +359,64 @@ aside>small:empty,.ep-host:empty,.similar-host:empty{display:none}
 @media(prefers-reduced-motion:no-preference){.startup:before{animation:spin 1.1s linear infinite}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}#melora-splash{display:none!important}}
 
+/* Cinema Night Mode + Mobile Phases 2-5 Components */
+body.cinema-night{--bg:#040406;--surface:#0B0B0F;--card:#101015;--surface-2:#17171E}
+body.cinema-night header,body.cinema-night nav.tabs{background:#040406f0;border-color:#ffffff0c}
+.strip{-webkit-overflow-scrolling:touch}
+.poster-wrap{position:relative;flex:none;width:var(--tile);scroll-snap-align:start}
+.grid .poster-wrap{width:100%}
+.poster-wrap .poster{width:100%}
+.poster-remove{position:absolute;top:6px;right:6px;z-index:3;width:32px;height:32px;min-width:32px;min-height:32px;border-radius:50%;background:rgba(9,9,11,0.82);border:1px solid rgba(255,255,255,0.22);color:#E4E4E7;font-size:14px;font-weight:700;backdrop-filter:blur(6px)}
+.poster-remove:active{background:var(--red);color:#fff;border-color:var(--red)}
+.poster-preview-pill{position:absolute;left:6px;bottom:10px;z-index:3;min-height:28px;padding:3px 8px;border-radius:999px;background:rgba(9,9,11,0.84);border:1px solid rgba(229,9,20,0.55);color:#fff;font-size:10.5px;font-weight:700;backdrop-filter:blur(6px)}
+.cinema-hub-strip{display:flex;gap:8px;padding:0 var(--gutter);margin:0 0 20px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.hub-pill{flex:none;min-height:44px;padding:0 14px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--silver);font-size:13px;font-weight:600;white-space:nowrap}
+.hub-pill.accent{background:rgba(229,9,20,0.18);border-color:rgba(229,9,20,0.5);color:#fff}
+.editorial-strip{display:flex;gap:12px;padding:0 var(--gutter);overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.editorial-card{flex:none;width:72vw;max-width:300px;min-height:112px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:14px;border-radius:16px;background:linear-gradient(145deg,#1C1C22,#141418);border:1px solid rgba(229,9,20,0.28);box-shadow:0 10px 24px #00000055}
+.editorial-card b{font-family:var(--font-display);font-size:15.5px;font-weight:700;color:#fff;line-height:1.2}
+.editorial-card small{font-size:12px;color:var(--muted);line-height:1.35;margin:4px 0 8px}
+.editorial-card .ec-meta{font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.08em}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{min-height:40px;padding:6px 13px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--silver);font-size:13px;font-weight:600}
+.chip[aria-pressed=true],.chip.active{background:var(--red);border-color:var(--red);color:#fff}
+.chip-remove{margin-left:6px;font-weight:800;opacity:.85}
+.ask-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin:10px 0 16px}
+.ask-box h3{font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.ask-examples{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ask-examples button{min-height:36px;padding:4px 11px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--muted)}
+.mood-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.mood-card{flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:92px;padding:13px;border-radius:14px;background:linear-gradient(145deg,#1C1C22,#141418);border:1px solid var(--border);text-align:left}
+.mood-card[aria-pressed=true]{border-color:var(--red);background:linear-gradient(145deg,#2a0b10,#141418)}
+.mood-card b{font-size:14.5px;color:#fff}
+.mood-card small{font-size:11.5px;color:var(--muted);line-height:1.3}
+.reason-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.reason-tags span{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(229,9,20,0.16);border:1px solid rgba(229,9,20,0.35);color:var(--silver)}
+.pick-card{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px}
+.pick-card img{width:68px;height:102px;border-radius:10px;object-fit:cover;flex:none;background:var(--surface-2)}
+.pick-card-body{flex:1;min-width:0}
+.pick-card-body h3{font-size:15px;margin-bottom:4px}
+.pick-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pick-card-actions button{min-height:38px;padding:0 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px}
+.pick-card-actions button.primary{background:var(--red);border-color:var(--red);color:#fff}
+.detail-card{margin:14px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.detail-card h3{font-size:15px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.recap-box{font-size:13.5px;color:var(--text-2);line-height:1.5}
+.credits-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.credits-chips button{min-height:38px;padding:0 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px;color:var(--silver)}
+.remote-pad{display:grid;grid-template-columns:repeat(3,64px);gap:10px;justify-content:center;margin:14px auto}
+.remote-pad button{height:58px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);font-size:15px;font-weight:700}
+.remote-pad button.ok-btn{background:var(--red);border-color:var(--red);color:#fff}
+.remote-transport{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.remote-transport button{min-height:46px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:13px}
+.sub-preview{padding:14px;border-radius:12px;background:#000;border:1px solid var(--border);text-align:center;margin:10px 0}
+.journal-item,.queue-item,.profile-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px}
+.journal-item-body,.queue-item-body{flex:1;min-width:0}
+.queue-actions,.profile-actions{display:flex;gap:6px;flex:none}
+.queue-actions button,.profile-actions button{min-height:40px;min-width:40px;padding:0 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px}
+.err-banner{padding:10px 12px;border-radius:10px;background:rgba(229,9,20,0.18);border:1px solid rgba(229,9,20,0.5);color:#ffd6d8;font-size:13px;margin:8px 0}
+.ok-banner{padding:10px 12px;border-radius:10px;background:rgba(70,211,105,0.16);border:1px solid rgba(70,211,105,0.45);color:#d7ffe2;font-size:13px;margin:8px 0}
+
 /* Larger screens (tablets, landscape) */
 @media(min-width:700px){
  :root{--gutter:24px;--tile:clamp(120px,17vw,190px)}
@@ -365,7 +424,7 @@ aside>small:empty,.ep-host:empty,.similar-host:empty{display:none}
  .hero .kind,.hero .meta{justify-content:flex-start}
  .hero>p{max-width:54%;margin-bottom:16px}
  .hero h1{max-width:60%;font-size:36px}
- .hero .row{width:auto;grid-template-columns:auto auto 46px}
+ .hero .row{width:auto;grid-template-columns:auto auto auto 46px}
  .hero .row button{padding:0 26px}
  .hero-dots{justify-content:flex-start}
  .artwork:after{background:linear-gradient(90deg,#050505e6 0%,#05050599 42%,transparent 72%),linear-gradient(0deg,#050505 0%,transparent 50%)}
@@ -419,6 +478,7 @@ aside>small:empty,.ep-host:empty,.similar-host:empty{display:none}
 </header>
 <nav class="tabs" aria-label="Browse"></nav>
 <main><div class="startup" role="status">Loading library…</div></main><aside hidden aria-label="Title details"></aside>
+<script src="melora-cinema-core.js"></script>
 <script>
 function playMeloraIntroSound(force=false){
  try{
@@ -462,6 +522,133 @@ const detailStack=[]
 let recFeed=null,recDirty=false
 const seriesMetaCache=new Map()
 const origLangCache=parseStoredJson('origLangCache',{})
+const MC=window.MeloraCinemaCore||null
+const motionTokens=MC?MC.resolveMotionTokens(Boolean(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)):{reduced:false,durationFastMs:120,durationNormalMs:220,durationSlowMs:360}
+let cinemaNight=localStorage.meloraCinemaNight==='1'
+if(cinemaNight)document.body.classList.add('cinema-night')
+function toggleCinemaNight(force){
+ cinemaNight=typeof force==='boolean'?force:!cinemaNight
+ localStorage.meloraCinemaNight=cinemaNight?'1':'0'
+ document.body.classList.toggle('cinema-night',cinemaNight)
+}
+let subtitlePrefs=parseStoredJson('meloraSubtitlePrefs',{size:'Medium',style:'Cinema',bgOpacity:65,lang:'Original',offsetMs:0})
+function saveSubtitlePrefs(next){subtitlePrefs={...subtitlePrefs,...next};try{localStorage.meloraSubtitlePrefs=JSON.stringify(subtitlePrefs)}catch{}}
+let hiddenIds=new Set(parseStoredJson('meloraHiddenIds',[]))
+let reducedGenres=parseStoredJson('meloraReducedGenres',{})
+function saveDiscoveryPrefs(){
+ try{
+  localStorage.meloraHiddenIds=JSON.stringify([...hiddenIds])
+  localStorage.meloraReducedGenres=JSON.stringify(reducedGenres)
+ }catch{}
+}
+function hideTitleFromDiscovery(m){
+ const cid=canonicalId(m)
+ if(cid)hiddenIds.add(cid)
+ const im=getImdb(m),tmId=getTmdb(m)
+ if(im)hiddenIds.add(im)
+ if(tmId)hiddenIds.add(tmId)
+ saveDiscoveryPrefs()
+ sendRecEvent('dismiss',m)
+ recDirty=true;recFeed=null
+}
+function reduceSimilarTitles(m){
+ const gs=Array.isArray(m.genres)?m.genres:(Array.isArray(m.genre)?m.genre:[])
+ for(const g of gs.slice(0,3)){if(g)reducedGenres[g]=(reducedGenres[g]||0)+1}
+ hideTitleFromDiscovery(m)
+}
+function resetDiscoveryPrefs(){
+ hiddenIds.clear();reducedGenres={};saveDiscoveryPrefs();recDirty=true;recFeed=null
+}
+let watchQueue=parseStoredJson('meloraWatchQueue',[])
+function saveWatchQueue(){try{localStorage.meloraWatchQueue=JSON.stringify(watchQueue)}catch{}}
+function isInWatchQueue(m){return watchQueue.some(x=>sameMovie(x,m))}
+function toggleWatchQueue(m){
+ if(!m)return false
+ const idx=watchQueue.findIndex(x=>sameMovie(x,m))
+ if(idx>=0){watchQueue.splice(idx,1);saveWatchQueue();return false}
+ watchQueue.unshift({id:m.id,imdb_id:m.imdb_id,moviedb_id:m.moviedb_id,type:mediaType(m),name:m.name,releaseInfo:m.releaseInfo,lang:m.lang,runtime:m.runtime,imdbRating:m.imdbRating,genre:m.genre||m.genres,poster:m.poster,background:m.background,description:m.description})
+ saveWatchQueue()
+ return true
+}
+function moveWatchQueue(idx,delta){
+ const to=idx+delta
+ if(to<0||to>=watchQueue.length)return
+ const [item]=watchQueue.splice(idx,1)
+ watchQueue.splice(to,0,item)
+ saveWatchQueue()
+}
+const filmJournal=MC?MC.createFilmJournal(parseStoredJson('meloraFilmJournal',[])):null
+function saveFilmJournal(){
+ if(!filmJournal)return
+ try{localStorage.meloraFilmJournal=JSON.stringify(filmJournal.list())}catch{}
+}
+let householdStore=null
+function initHouseholdStore(){
+ if(!MC)return null
+ const raw=parseStoredJson('meloraHousehold',null)
+ householdStore=MC.createHouseholdStore(raw||{})
+ if(!householdStore.listProfiles().length){
+  householdStore.migrateSingleUser({preferredLanguages:prefLang==='Original'?[]:[prefLang],saved,progress,journal:filmJournal?filmJournal.list():[]},'Primary')
+  saveHouseholdStore()
+ }
+ return householdStore
+}
+function saveHouseholdStore(){
+ if(!householdStore)return
+ try{
+  const list=householdStore.listProfiles()
+  const active=householdStore.getActiveProfile()
+  const rawStored=parseStoredJson('meloraHousehold',{})
+  const pinById=new Map((rawStored?.profiles||[]).map(p=>[p.id,p.pinHash||null]))
+  // Preserve pinHash if stored locally; store manages verification in-memory
+  const profiles=list.map(p=>({...p,pinHash:p.hasPin?(pinById.get(p.id)||null):null}))
+  localStorage.meloraHousehold=JSON.stringify({activeProfileId:active?active.id:null,profiles})
+ }catch{}
+}
+initHouseholdStore()
+function activeProfile(){return householdStore?householdStore.getActiveProfile():null}
+function getFilteredCatalog(list){
+ let out=Array.isArray(list)?list.filter(Boolean):[]
+ const prof=activeProfile()
+ if(MC&&prof)out=MC.filterCatalogForProfile(out,prof)
+ if(hiddenIds.size){
+  out=out.filter(m=>{
+   const cid=canonicalId(m),im=getImdb(m),tmId=getTmdb(m)
+   return !(hiddenIds.has(cid)||(im&&hiddenIds.has(im))||(tmId&&hiddenIds.has(tmId)))
+  })
+ }
+ if(Object.keys(reducedGenres).length){
+  out=[...out].sort((a,b)=>{
+   const pen=x=>(Array.isArray(x.genres)?x.genres:(Array.isArray(x.genre)?x.genre:[])).reduce((s,g)=>s+(reducedGenres[g]||0),0)
+   return pen(a)-pen(b)
+  })
+ }
+ return out
+}
+function getWatchedIdSet(){
+ const ids=[]
+ for(const [k,r] of Object.entries(progress)){
+  if(!r)continue
+  const parts=k.split(':')
+  if(parts.length>=2&&parts[1])ids.push(parts[1])
+ }
+ return ids
+}
+function removeContinueItem(m,pk){
+ const keys=pk?[pk]:Object.keys(progress).filter(k=>{
+  const cid=canonicalId(m)
+  return k===progressKey(m)||k.startsWith('series:'+cid+':s')
+ })
+ for(const k of keys){
+  delete progress[k]
+  fetch('/progress/remove?key='+encodeURIComponent(k)).catch(()=>{})
+ }
+ recDirty=true
+ try{localStorage.cloudProgress=JSON.stringify(progress)}catch{}
+ cloudPush()
+ main.querySelector('.hero')?.refresh()
+ watching()
+}
 const audioLangs=['Original','Telugu','Tamil','Hindi','Malayalam','Kannada','English','Korean','Japanese','Spanish','French','Marathi','Bengali','Punjabi','Portuguese','German','Italian']
 const regions={English:'US',Korean:'South Korea',Spanish:'Spain',French:'France',Japanese:'Japan'}
 const languages='Telugu Hindi Tamil Malayalam Kannada English Marathi Bengali Punjabi Korean Japanese Spanish French'.split(' ')
@@ -693,10 +880,39 @@ function heroArt(box,m){
  const tall=bundledPosters.has(id)?'art/'+id+'poster.jpg':String(m.poster||'').replace('/poster/small/','/poster/medium/')
  addImage(box,tall,'poster-art',()=>addArtwork(box,m))
 }
+function openPreviewSheet(m,trigger,extraReasons=[]){
+ if(!m)return
+ const sheet=makeSheet(document.body,m.name||'Preview',mediaType(m)==='series'?'Series Preview':'Film Preview')
+ const card=el(sheet.items,'div','','pick-card')
+ const img=el(card,'img');img.alt='';img.src=posterUrl(m);img.onerror=()=>img.style.display='none'
+ const body=el(card,'div','','pick-card-body')
+ el(body,'h3',m.name)
+ renderMetadata(el(body,'div','','meta'),m)
+ if(extraReasons&&extraReasons.length){
+  const rt=el(body,'div','','reason-tags')
+  extraReasons.slice(0,3).forEach(r=>el(rt,'span',r))
+ }
+ el(sheet.items,'p',m.description||'No synopsis available yet.')
+ button(sheet.items,'Play now',()=>{closeSheet();openMovie(m,true)})
+ button(sheet.items,'Open full details',()=>{closeSheet();openMovie(m)})
+ button(sheet.items,isInWatchQueue(m)?'Remove from Watch Queue':'Add to Watch Queue',()=>{
+  toggleWatchQueue(m);closeSheet();openPreviewSheet(m,trigger,extraReasons)
+ })
+ button(sheet.items,'Hide title from discovery',()=>{
+  hideTitleFromDiscovery(m);closeSheet()
+  if(tab==='Home')home()
+ })
+ button(sheet.items,'Fewer like this',()=>{
+  reduceSimilarTitles(m);closeSheet()
+  if(tab==='Home')home()
+ })
+ showSheet(sheet,trigger)
+}
 let heroIdx=0
 function showHero(m){
  const hero=el(main,'div','','hero')
- const pool=[m,...(recFeed?.rails?.[0]?.items||films).filter(x=>x&&!sameMovie(x,m))].slice(0,3)
+ const rawPool=[m,...(recFeed?.rails?.[0]?.items||films).filter(x=>x&&!sameMovie(x,m))]
+ const pool=getFilteredCatalog(rawPool).slice(0,3)
  let cur=pool[heroIdx%pool.length]||m
  hero.movie=cur
  info(hero,cur)
@@ -708,6 +924,8 @@ function showHero(m){
  const play=button(actions,'',()=>openMovie(hero.movie,true),'play')
  const infoBtn=button(actions,'',()=>openMovie(hero.movie),'info')
  label(infoBtn,'info','More info')
+ const previewBtn=button(actions,'Preview',()=>openPreviewSheet(hero.movie,previewBtn),'preview-btn')
+ previewBtn.setAttribute('aria-label','Preview '+cur.name)
  const save=saveButton(actions,cur)
  let dots=null
  if(pool.length>1){
@@ -1083,22 +1301,359 @@ function openCloudSync(trigger){
  }
  showSheet(sheet,trigger)
 }
+function openSubtitleStudio(trigger){
+ const sheet=makeSheet(document.body,'Smart Subtitle Studio','Customize subtitle size, style, background, and timing offset.')
+ const prev=el(sheet.items,'div','','sub-preview')
+ const prevTxt=el(prev,'span','“In the cinema, every detail matters.”')
+ const syncPrev=()=>{
+  const sz=subtitlePrefs.size==='Large'?'18px':subtitlePrefs.size==='Small'?'13px':'15.5px'
+  prevTxt.style.fontSize=sz
+  prevTxt.style.background=`rgba(9,9,11,${(subtitlePrefs.bgOpacity||65)/100})`
+  prevTxt.style.padding='4px 10px'
+  prevTxt.style.borderRadius='6px'
+  prevTxt.style.color=subtitlePrefs.style==='High-Contrast'?'#FFEB3B':'#FFFFFF'
+ }
+ syncPrev()
+ const sizeRow=el(sheet.items,'div','','chip-row')
+ for(const s of ['Small','Medium','Large']){
+  const b=button(sizeRow,s,()=>{saveSubtitlePrefs({size:s});closeSheet();openSubtitleStudio(trigger)},'chip')
+  b.setAttribute('aria-pressed',String(subtitlePrefs.size===s))
+ }
+ const styleRow=el(sheet.items,'div','','chip-row')
+ for(const st of ['Classic','Cinema','High-Contrast']){
+  const b=button(styleRow,st,()=>{saveSubtitlePrefs({style:st});closeSheet();openSubtitleStudio(trigger)},'chip')
+  b.setAttribute('aria-pressed',String(subtitlePrefs.style===st))
+ }
+ const offRow=el(sheet.items,'div','','chip-row')
+ button(offRow,'Sync -500ms',()=>{saveSubtitlePrefs({offsetMs:(subtitlePrefs.offsetMs||0)-500});closeSheet();openSubtitleStudio(trigger)},'chip')
+ button(offRow,`Offset: ${subtitlePrefs.offsetMs||0}ms`,()=>{saveSubtitlePrefs({offsetMs:0});closeSheet();openSubtitleStudio(trigger)},'chip')
+ button(offRow,'Sync +500ms',()=>{saveSubtitlePrefs({offsetMs:(subtitlePrefs.offsetMs||0)+500});closeSheet();openSubtitleStudio(trigger)},'chip')
+ showSheet(sheet,trigger)
+}
+function openPlaybackHealth(trigger){
+ const sheet=makeSheet(document.body,'Playback Health','Live diagnostics for local playback engine and network.')
+ const statusEl=el(sheet.items,'p','Checking local engine & providers…')
+ const list=el(sheet.items,'div','')
+ const addRow=(k,v)=>{
+  const r=el(list,'div','','journal-item')
+  el(r,'span',k)
+  el(r,'b',v)
+ }
+ addRow('Online Status',navigator.onLine?'Online':'Offline')
+ addRow('Audio Preference',prefLang)
+ addRow('Subtitle Style',`${subtitlePrefs.size} · ${subtitlePrefs.style}`)
+ addRow('Cinema Night Mode',cinemaNight?'Enabled':'Off')
+ addRow('Reduced Motion',motionTokens.reduced?'Enabled':'Standard')
+ const t0=Date.now()
+ fetch('/update/status').then(r=>{
+  const ms=Date.now()-t0
+  statusEl.textContent=r.ok?`Local engine healthy (${ms}ms response)`:`Engine returned HTTP ${r.status}`
+ }).catch(()=>{
+  statusEl.textContent='Local engine unreachable from browser context (offline or standalone preview).'
+ })
+ showSheet(sheet,trigger)
+}
+function openJournalEntrySheet(m,trigger){
+ if(!filmJournal||!m)return
+ const sheet=makeSheet(document.body,'Log in Film Journal',m.name)
+ let rating=5
+ const rRow=el(sheet.items,'div','','chip-row')
+ for(let i=1;i<=5;i++){
+  const sb=button(rRow,'★'.repeat(i),()=>{rating=i;for(const c of rRow.children)c.setAttribute('aria-pressed',String(Number(c.dataset.r)===rating))},'chip')
+  sb.dataset.r=String(i)
+  if(i===5)sb.setAttribute('aria-pressed','true')
+ }
+ const noteInp=el(sheet.items,'input');noteInp.placeholder='Your thoughts, favorite scene, or mood…';noteInp.style.margin='8px 0'
+ const tagsInp=el(sheet.items,'input');tagsInp.placeholder='Tags (comma-separated, e.g. rewatch, IMAX)';tagsInp.style.marginBottom='10px'
+ button(sheet.items,'Save journal entry',()=>{
+  filmJournal.add({
+   titleId:canonicalId(m)||m.name,
+   titleName:m.name,
+   rating,
+   notes:noteInp.value.trim(),
+   tags:tagsInp.value.split(',').map(x=>x.trim()).filter(Boolean)
+  })
+  saveFilmJournal()
+  closeSheet()
+  if(tab==='My list')select('My list')
+ })
+ showSheet(sheet,trigger)
+}
+function openFilmJournal(trigger){
+ if(!filmJournal)return
+ const sheet=makeSheet(document.body,'Personal Film Journal','Your private movie log, ratings, and notes.')
+ const entries=filmJournal.list()
+ if(!entries.length){
+  el(sheet.items,'p','No journal entries yet. Open any movie or show and tap "Log in Journal".')
+ }else{
+  entries.forEach(e=>{
+   const card=el(sheet.items,'div','','journal-item')
+   const body=el(card,'div','','journal-item-body')
+   el(body,'b',`${e.titleName||e.titleId} · ${'★'.repeat(e.rating||0)}`)
+   if(e.notes)el(body,'p',e.notes)
+   const acts=el(card,'div','','queue-actions')
+   button(acts,'Delete',()=>{filmJournal.remove(e.id);saveFilmJournal();closeSheet();openFilmJournal(trigger)})
+  })
+  button(sheet.items,'Export Journal JSON',()=>{
+   const json=filmJournal.exportJson()
+   try{
+    const blob=new Blob([json],{type:'application/json'})
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(blob);a.download='melora-film-journal.json';a.click()
+   }catch{}
+   if(navigator.clipboard)navigator.clipboard.writeText(json).catch(()=>{})
+   el(sheet.items,'div','Journal JSON exported!','ok-banner')
+  })
+ }
+ showSheet(sheet,trigger)
+}
+function openHouseholdProfiles(trigger){
+ if(!householdStore)return
+ const sheet=makeSheet(document.body,'Household Profiles','Switch profiles, enforce child age filtering, set adult PINs, or export/delete profiles.')
+ const msgBox=el(sheet.items,'div','')
+ const profiles=householdStore.listProfiles()
+ const active=householdStore.getActiveProfile()
+ profiles.forEach(prof=>{
+  const row=el(sheet.items,'div','','profile-item')
+  const body=el(row,'div','','journal-item-body')
+  el(body,'b',prof.name+(active&&active.id===prof.id?' (Active)':''))
+  el(body,'small',(prof.isChild?`Child · Max ${prof.maxAgeRating||'PG'}`:'Adult')+(prof.hasPin?' · PIN locked':''))
+  const acts=el(row,'div','','profile-actions')
+  if(!active||active.id!==prof.id){
+   button(acts,'Switch',()=>{
+    let pin=undefined
+    if(prof.hasPin){
+     pin=window.prompt(`Enter PIN for ${prof.name}:`)||''
+    }
+    const res=householdStore.switchProfile(prof.id,pin)
+    if(!res.ok){
+     msgBox.replaceChildren();el(msgBox,'div',res.reason==='invalid_pin'?'Incorrect PIN.':res.reason==='pin_required'?'PIN required.':'Could not switch profile.','err-banner')
+     return
+    }
+    saveHouseholdStore();closeSheet()
+    if(tab==='Home')home();else select(tab||'Home')
+   })
+  }
+  if(!prof.isChild){
+   button(acts,prof.hasPin?'Change PIN':'Set PIN',()=>{
+    const pin=window.prompt('Enter a 4–8 digit PIN:')
+    if(!pin)return
+    try{
+     householdStore.setPin(prof.id,pin)
+     saveHouseholdStore();closeSheet();openHouseholdProfiles(trigger)
+    }catch(err){
+     msgBox.replaceChildren();el(msgBox,'div',err.message||'Invalid PIN','err-banner')
+    }
+   })
+  }
+  button(acts,'Export',()=>{
+   const json=householdStore.exportProfile(prof.id)
+   if(json){
+    try{const b=new Blob([json],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`melora-profile-${prof.name}.json`;a.click()}catch{}
+    msgBox.replaceChildren();el(msgBox,'div',`Exported ${prof.name} JSON.`,'ok-banner')
+   }
+  })
+  if(profiles.length>1){
+   button(acts,'Delete',()=>{
+    const res=householdStore.deleteProfile(prof.id)
+    if(res.deleted){saveHouseholdStore();closeSheet();openHouseholdProfiles(trigger)}
+    else{msgBox.replaceChildren();el(msgBox,'div',res.reason||'Cannot delete profile','err-banner')}
+   })
+  }
+ })
+ const nameInp=el(sheet.items,'input');nameInp.placeholder='New profile name (e.g. Kids)';nameInp.style.margin='8px 0'
+ let newIsChild=false
+ const childToggle=button(sheet.items,'Profile type: Adult (tap to switch to Child)',()=>{
+  newIsChild=!newIsChild
+  childToggle.textContent=newIsChild?'Profile type: Child (PG filter)':'Profile type: Adult (tap to switch to Child)'
+ })
+ button(sheet.items,'Create profile',()=>{
+  const nm=nameInp.value.trim()
+  if(!nm){msgBox.replaceChildren();el(msgBox,'div','Enter a profile name.','err-banner');return}
+  householdStore.createProfile({name:nm,isChild:newIsChild,maxAgeRating:newIsChild?'PG':null})
+  saveHouseholdStore();closeSheet();openHouseholdProfiles(trigger)
+ })
+ showSheet(sheet,trigger)
+}
+function openMovieNight(trigger){
+ if(!MC)return
+ const pool=getFilteredCatalog(catalogPool()).slice(0,8)
+ if(pool.length<2){
+  const s=makeSheet(document.body,'Movie Night Match','Need at least 2 titles in catalog.');showSheet(s,trigger);return
+ }
+ const players=['Player 1','Player 2']
+ const session=MC.createMovieNightSession(pool,{participants:players,mode:'pass_and_play'})
+ let pIdx=0,cIdx=0,votes={}
+ function renderStep(){
+  const sheet=makeSheet(document.body,'Movie Night Match',`Pass-and-play · ${players[pIdx]}'s private ballot (${cIdx+1}/${pool.length})`)
+  const m=pool[cIdx]
+  const card=el(sheet.items,'div','','pick-card')
+  const img=el(card,'img');img.alt='';img.src=posterUrl(m);img.onerror=()=>img.style.display='none'
+  const body=el(card,'div','','pick-card-body')
+  el(body,'h3',m.name)
+  renderMetadata(el(body,'div','','meta'),m)
+  const castVote=val=>{
+   votes[String(m.imdb_id||m.id||m.moviedb_id||m.name)]=val
+   cIdx++
+   if(cIdx>=pool.length){
+    session.submitVote(players[pIdx],votes)
+    pIdx++;cIdx=0;votes={}
+   }
+   closeSheet()
+   if(pIdx>=players.length)renderResults()
+   else renderStep()
+  }
+  button(sheet.items,'Super Like (+3)',()=>castVote('super'))
+  button(sheet.items,'Yes (+2)',()=>castVote('yes'))
+  button(sheet.items,'Pass (0)',()=>castVote('no'))
+  button(sheet.items,'Veto (-100)',()=>castVote('veto'))
+  showSheet(sheet,trigger)
+ }
+ function renderResults(){
+  const res=session.tallyResults()
+  const sheet=makeSheet(document.body,'Movie Night Winner',`${res.completedCount} sealed ballots tallied`)
+  const top=res.rankings.slice(0,4)
+  top.forEach((r,idx)=>{
+   const card=el(sheet.items,'div','','pick-card')
+   const img=el(card,'img');img.alt='';img.src=posterUrl(r.item);img.onerror=()=>img.style.display='none'
+   const body=el(card,'div','','pick-card-body')
+   el(body,'h3',`#${idx+1} ${r.item.name}`)
+   el(body,'small',r.vetoed?'Vetoed':`${r.matchPercent}% group match · Score ${r.score}`)
+   const acts=el(body,'div','','pick-card-actions')
+   button(acts,'Play',()=>{closeSheet();openMovie(r.item,true)},'primary')
+   button(acts,'Details',()=>{closeSheet();openMovie(r.item)})
+  })
+  showSheet(sheet,trigger)
+ }
+ renderStep()
+}
+let pocketPairedDevice=parseStoredJson('meloraPocketPaired',null)
+function openPocketRemote(trigger){
+ if(!MC)return
+ const sheet=makeSheet(document.body,'MELORA Pocket Remote','Control your paired MELORA TV using D-pad, playback, track, and search commands.')
+ const statusBox=el(sheet.items,'div','')
+ const setErr=msg=>{statusBox.replaceChildren();el(statusBox,'div',msg,'err-banner')}
+ const setOk=msg=>{statusBox.replaceChildren();el(statusBox,'div',msg,'ok-banner')}
+ if(!pocketPairedDevice){
+  const hostInp=el(sheet.items,'input');hostInp.placeholder='TV Host (optional, e.g. http://192.168.1.50:8080)';hostInp.style.marginBottom='8px'
+  const codeInp=el(sheet.items,'input');codeInp.placeholder='Enter 6-char TV pairing code (e.g. K7M9P2)';codeInp.style.marginBottom='8px'
+  button(sheet.items,'Pair with TV',()=>{
+   const code=codeInp.value.trim().toUpperCase()
+   if(code.length!==6){setErr('Enter a valid 6-character TV pairing code.');return}
+   const demoRec=MC.createPocketPairingCode({deviceName:'MELORA TV'},Date.now(),120000)
+   const check=MC.validatePocketPairingCode({...demoRec,code},code,Date.now())
+   if(!check.valid){setErr('Pairing failed: '+check.reason);return}
+   pocketPairedDevice={code,host:hostInp.value.trim(),pairedAt:Date.now()}
+   try{localStorage.meloraPocketPaired=JSON.stringify(pocketPairedDevice)}catch{}
+   closeSheet();openPocketRemote(trigger)
+  })
+  showSheet(sheet,trigger)
+  return
+ }
+ setOk(`Paired with TV (Code ${pocketPairedDevice.code})`)
+ async function sendCmd(cmd,payload={}){
+  const base=(pocketPairedDevice.host||'').replace(/\/$/,'')
+  const url=base?`${base}/remote/command`:'/remote/command'
+  try{
+   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:pocketPairedDevice.code,command:cmd,...payload})})
+   if(!r.ok)throw new Error(`TV returned HTTP ${r.status}`)
+   setOk(`Sent command: ${cmd}`)
+  }catch(err){
+   setErr(`Connection error: TV unreachable for "${cmd}" (${err.message||'network error'}). Check TV Wi-Fi or host address.`)
+  }
+ }
+ const pad=el(sheet.items,'div','','remote-pad')
+ el(pad,'span','')
+ button(pad,'▲',()=>sendCmd('dpad_up'))
+ el(pad,'span','')
+ button(pad,'◀',()=>sendCmd('dpad_left'))
+ button(pad,'OK',()=>sendCmd('dpad_ok'),'ok-btn')
+ button(pad,'▶',()=>sendCmd('dpad_right'))
+ button(pad,'Back',()=>sendCmd('back'))
+ button(pad,'▼',()=>sendCmd('dpad_down'))
+ button(pad,'Home',()=>sendCmd('home'))
+ const tr=el(sheet.items,'div','','remote-transport')
+ button(tr,'-10s',()=>sendCmd('seek',{deltaSec:-10}))
+ button(tr,'Play/Pause',()=>sendCmd('play_pause'))
+ button(tr,'+10s',()=>sendCmd('seek',{deltaSec:10}))
+ button(tr,'Audio',()=>sendCmd('cycle_audio'))
+ button(tr,'Subtitles',()=>sendCmd('cycle_subtitles'))
+ button(tr,'Unpair',()=>{pocketPairedDevice=null;delete localStorage.meloraPocketPaired;closeSheet();openPocketRemote(trigger)})
+ const qInp=el(sheet.items,'input');qInp.placeholder='Send search text to TV…';qInp.style.margin='8px 0'
+ button(sheet.items,'Send search to TV',()=>{if(qInp.value.trim())sendCmd('search',{query:qInp.value.trim()})})
+ showSheet(sheet,trigger)
+}
+function openWatchHandoff(trigger,ctx){
+ if(!MC)return
+ const sheet=makeSheet(document.body,'Watch Handoff','Transfer playback state using a short-lived code. No raw stream URLs or tokens are ever shared.')
+ const statusBox=el(sheet.items,'div','')
+ if(ctx&&ctx.movie){
+  try{
+   const titleId=canonicalId(ctx.movie)||ctx.movie.name
+   const episodeId=mediaType(ctx.movie)==='series'?`S${ctx.season||1}E${ctx.episode||1}`:undefined
+   const payload=MC.buildWatchHandoffPayload({titleId,episodeId,positionMs:Math.max(0,Math.floor(ctx.positionMs||0)),sourceDeviceId:'android-mobile'})
+   const code='HO-'+Math.random().toString(36).slice(2,6).toUpperCase()
+   const store=parseStoredJson('meloraHandoffCodes',{})
+   store[code]={payload,expiresAt:Date.now()+180000}
+   try{localStorage.meloraHandoffCodes=JSON.stringify(store)}catch{}
+   el(statusBox,'div',`Handoff Code: ${code} (valid 3 min) · ${ctx.movie.name}${episodeId?' '+episodeId:''} @ ${formatTime(Math.floor(payload.positionMs/1000))}`,'ok-banner')
+  }catch(err){
+   el(statusBox,'div',err.message||'Could not create handoff payload.','err-banner')
+  }
+ }
+ const inp=el(sheet.items,'input');inp.placeholder='Enter handoff code (e.g. HO-ABCD) or JSON payload';inp.style.margin='8px 0'
+ button(sheet.items,'Resume from Handoff',()=>{
+  const raw=inp.value.trim()
+  let incoming=null
+  if(raw.startsWith('{')){
+   try{incoming=JSON.parse(raw)}catch{}
+  }else{
+   const store=parseStoredJson('meloraHandoffCodes',{})
+   const rec=store[raw.toUpperCase()]
+   if(rec&&rec.expiresAt>Date.now())incoming=rec.payload
+  }
+  if(!incoming){statusBox.replaceChildren();el(statusBox,'div','Invalid or expired handoff code.','err-banner');return}
+  const check=MC.validateWatchHandoffPayload(incoming)
+  if(!check.valid){statusBox.replaceChildren();el(statusBox,'div',check.errors.join('; '),'err-banner');return}
+  const target=catalogPool().find(x=>canonicalId(x)===check.sanitized.titleId||x.name===check.sanitized.titleId)
+  if(!target){statusBox.replaceChildren();el(statusBox,'div','Title not found in local catalog: '+check.sanitized.titleId,'err-banner');return}
+  const res=MC.resolveWatchHandoffConflict(null,check.sanitized)
+  if(res.accepted){
+   const pk=progressKey(target)
+   progress[pk]={...(progress[pk]||{}),seconds:Math.floor(res.state.positionMs/1000),updated:Date.now(),completed:false}
+   try{localStorage.cloudProgress=JSON.stringify(progress)}catch{}
+   closeSheet();openMovie(target,true)
+  }
+ })
+ showSheet(sheet,trigger)
+}
 function openProfile(){
  const trigger=$('.profile')
+ const prof=activeProfile()
  const sheet=makeSheet(document.body,'My Melora Movies','')
  const ph=el(sheet.items,'div','','profile-hero')
  const av=el(ph,'div','','avatar')
  av.innerHTML=$('.profile .face').outerHTML
  const pinfo=el(ph,'div')
- el(pinfo,'h3','Melora Movies')
+ el(pinfo,'h3',prof?prof.name:'Melora Movies')
  const watchCount=buildContinueItems().length
  const doneCount=Object.values(progress).filter(r=>r&&r.completed).length
  el(pinfo,'small',`${saved.length} saved · ${watchCount} watching · ${doneCount} watched`)
- button(sheet.items,'My List & Watch History',()=>{closeSheet();select('My list')})
+ button(sheet.items,'Household Profiles · '+(prof?prof.name:'Primary'),()=>{closeSheet();openHouseholdProfiles(trigger)})
+ button(sheet.items,'My List, Queue & Journal',()=>{closeSheet();select('My list')})
+ button(sheet.items,'Cinema Night Mode · '+(cinemaNight?'On':'Off'),()=>{toggleCinemaNight();closeSheet();openProfile()})
+ button(sheet.items,'Smart Subtitle Studio · '+subtitlePrefs.size,()=>{closeSheet();openSubtitleStudio(trigger)})
+ button(sheet.items,'Playback Health',()=>{closeSheet();openPlaybackHealth(trigger)})
+ button(sheet.items,'Personal Film Journal',()=>{closeSheet();openFilmJournal(trigger)})
+ button(sheet.items,'MELORA Pocket Remote',()=>{closeSheet();openPocketRemote(trigger)})
+ button(sheet.items,'Watch Handoff',()=>{closeSheet();openWatchHandoff(trigger,null)})
  button(sheet.items,'Preferred audio · '+prefLang,()=>{closeSheet();selectAudio(trigger)})
  button(sheet.items,'Intro sound · '+(localStorage.meloraIntroSound==='1'?'On':'Muted'),()=>{const on=localStorage.meloraIntroSound!=='1';localStorage.meloraIntroSound=on?'1':'0';if(on)playMeloraIntroSound(true);closeSheet();openProfile()})
  button(sheet.items,'Cloud sync · '+(sbSession?.user?.email?(sbSession.user.email+' ('+syncStatus+')'):(syncCode?syncCode+' ('+syncStatus+')':'Off')),()=>{closeSheet();openCloudSync(trigger)})
  button(sheet.items,'Providers · browse websites',()=>{closeSheet();select('Providers')})
+ if(hiddenIds.size||Object.keys(reducedGenres).length){
+  button(sheet.items,`Reset hidden/reduced (${hiddenIds.size})`,()=>{resetDiscoveryPrefs();closeSheet();if(tab==='Home')home()})
+ }
  profileUpdateButton=button(sheet.items,updateActionLabel(updateState),()=>triggerAppUpdate())
  profileUpdateButton.classList.toggle('update-ready',Boolean(updateState.available))
  if(activityState.code)button(sheet.items,'Activity log · '+(activityState.enabled?'On':'Off'),()=>{closeSheet();openActivity(trigger)})
@@ -1484,7 +2039,12 @@ function watching(){
   const see=button(head,'See all →',()=>select('My list'),'see-all')
   see.setAttribute('aria-label','See all continue watching')
   const r=el(s,'div','','strip')
-  items.slice(0,20).forEach(({movie,badge,frac})=>poster(r,movie,badge,frac))
+  items.slice(0,20).forEach(({movie,badge,frac})=>{
+   const wrap=el(r,'div','','poster-wrap')
+   poster(wrap,movie,badge,frac)
+   const rem=button(wrap,'×',e=>{e.stopPropagation();removeContinueItem(movie,movie._progressKey)},'poster-remove')
+   rem.setAttribute('aria-label','Remove '+(movie.name||'title')+' from Continue watching')
+  })
   insertAfter.after(s)
   insertAfter=s
   if(focused)focusBefore=[...s.querySelectorAll('button')].find(b=>sameMovie(b.movie,focused))||s.querySelector('button')
@@ -1529,6 +2089,60 @@ function mlFeedSig(feedData){
   if(r&&Array.isArray(r.items)&&r.items.length)parts.push(mlRailSig(r))
  }
  return parts.join('\n')
+}
+function openCollectionView(col){
+ if(!col)return
+ const p=page(col.title)
+ p.classList.add('discover')
+ const back=button(p,'',()=>select(tab||'Home'),'page-back')
+ icon(back,'back');back.setAttribute('aria-label','Back')
+ p.prepend(back)
+ const sub=el(p,'p',col.subtitle||'Curated collection')
+ const chips=el(p,'div','','chip-row')
+ let kindFilter='all'
+ const grid=el(p,'div','','grid')
+ const paint=()=>{
+  for(const b of chips.children)b.setAttribute('aria-pressed',String(b.dataset.k===kindFilter))
+  grid.replaceChildren()
+  const filtered=getFilteredCatalog(col.items||[]).filter(m=>kindFilter==='all'||mediaType(m)===kindFilter)
+  filtered.forEach(m=>{
+   const wrap=el(grid,'div','','poster-wrap')
+   poster(wrap,m,mediaType(m)==='series'?'Series':(m.releaseInfo||''))
+   const pb=button(wrap,'Preview',e=>{e.stopPropagation();openPreviewSheet(m,pb)},'poster-preview-pill')
+   pb.setAttribute('aria-label','Preview '+m.name)
+  })
+  if(!filtered.length)el(p,'p','No titles match this filter under the active profile.','empty-note')
+ }
+ for(const [k,lbl] of [['all','All'],['movie','Movies'],['series','Series']]){
+  const cb=button(chips,lbl,()=>{kindFilter=k;paint()},'chip')
+  cb.dataset.k=k
+ }
+ paint()
+}
+function renderCinemaHubStrip(host){
+ const bar=el(host,'div','','cinema-hub-strip')
+ button(bar,'Mood Cinema',()=>openMoodCinema(),'hub-pill accent')
+ button(bar,'Ask MELORA',()=>select('Search',{askMode:true}),'hub-pill')
+ button(bar,'Mystery Premiere',()=>openMysteryPremiere(),'hub-pill')
+ button(bar,'Movie Night',()=>openMovieNight(),'hub-pill')
+ button(bar,'Pocket Remote',()=>openPocketRemote(),'hub-pill')
+ button(bar,cinemaNight?'Cinema Night: On':'Cinema Night',()=>{toggleCinemaNight();bar.querySelector('.cn-btn').textContent=cinemaNight?'Cinema Night: On':'Cinema Night'},'hub-pill cn-btn')
+}
+function renderEditorialCollectionsRail(host){
+ if(!MC)return
+ const cols=MC.buildEditorialCollections(getFilteredCatalog(catalogPool()),{maxPerCollection:18})
+ if(!cols.length)return
+ const s=el(host,'section','','editorial-sec')
+ const head=el(s,'div','','sec-head')
+ const h=el(head,'h2');icon(h,'film');h.firstChild.classList.add('sec-ico');h.append('Editorial Collections')
+ button(head,'Explore all →',()=>select('Explore'),'see-all')
+ const strip=el(s,'div','','editorial-strip')
+ cols.forEach(col=>{
+  const c=button(strip,'',()=>openCollectionView(col),'editorial-card')
+  el(c,'b',col.title)
+  el(c,'small',col.subtitle)
+  el(c,'span',col.count+' titles · Tap to open','ec-meta')
+ })
 }
 function paintMlHome(feedData,key,force=false){
  if(epoch!==key||tab!=='Home'||!detail.hidden||openedSheet)return
@@ -1579,15 +2193,19 @@ function paintMlHome(feedData,key,force=false){
  collapsePreview()
  main.replaceChildren();main.scrollTop=0
  const playBtn=showHero(feedData.hero||films[0])
+ renderCinemaHubStrip(main)
+ renderEditorialCollectionsRail(main)
  recentSection(main)
  const coveredLangs=new Set()
  for(const r of feedData.rails){
   if(!r||!Array.isArray(r.items)||!r.items.length)continue
+  const items=getFilteredCatalog(r.items)
+  if(!items.length)continue
   if(r.id==='lang_primary'&&r.title){
    const firstWord=r.title.split(' ')[0]
    if(languages.includes(firstWord))coveredLangs.add(firstWord)
   }
-  const sec=rail(r.title,r.items,null,r.type||'movie',r.subtitle||'')
+  const sec=rail(r.title,items,null,r.type||'movie',r.subtitle||'')
   const rid=r.id||('r_'+(r.title||''))
   sec.dataset.railId=rid;sec.dataset.railSig=mlRailSig(r)
  }
@@ -1595,7 +2213,7 @@ function paintMlHome(feedData,key,force=false){
  let langRails=0
  for(const lang of langOrder){
   if(coveredLangs.has(lang)||langRails>=5)continue
-  const list=films.filter(m=>m.lang===lang)
+  const list=getFilteredCatalog(films.filter(m=>m.lang===lang))
   if(list.length){rail(lang,list);langRails++}
  }
  watching()
@@ -1616,13 +2234,15 @@ function paintStaticHomeFallback(key,withNetwork){
  lastMlFeedSig=''
  main.replaceChildren();main.scrollTop=0
  showHero(films[0]).focus()
- const freeNow=[...[33,17,45,23,31,14].map(i=>films[i]).filter(Boolean),...direct,...[26,39,11,6,9,41].map(i=>films[i]).filter(Boolean)]
+ renderCinemaHubStrip(main)
+ renderEditorialCollectionsRail(main)
+ const freeNow=getFilteredCatalog([...[33,17,45,23,31,14].map(i=>films[i]).filter(Boolean),...direct,...[26,39,11,6,9,41].map(i=>films[i]).filter(Boolean)])
  rail('Watch free now',freeNow,withNetwork?tm+'trending.json':null)
  recentSection(main)
- rail('Shows',starterShows,withNetwork?cine+'catalog/series/top.json':null,'series')
- rail('Anime',starterAnime,withNetwork?cine+'catalog/series/top/genre=Animation.json':null,'series')
- rail('Top rated',[...films].sort((a,b)=>b.imdbRating-a.imdbRating))
- languages.slice(0,6).forEach(lang=>rail(lang,films.filter(m=>m.lang===lang)))
+ rail('Shows',getFilteredCatalog(starterShows),withNetwork?cine+'catalog/series/top.json':null,'series')
+ rail('Anime',getFilteredCatalog(starterAnime),withNetwork?cine+'catalog/series/top/genre=Animation.json':null,'series')
+ rail('Top rated',getFilteredCatalog([...films].sort((a,b)=>b.imdbRating-a.imdbRating)))
+ languages.slice(0,6).forEach(lang=>rail(lang,getFilteredCatalog(films.filter(m=>m.lang===lang))))
  watching()
  appendCreatorFooter()
 }
@@ -1730,7 +2350,108 @@ function directory(p){
  paint(0,false)
  
 }
-function select(name){
+function openMoodCinema(){
+ if(!MC)return
+ const p=page('Mood Cinema')
+ const back=button(p,'',()=>select('Explore'),'page-back')
+ icon(back,'back');back.setAttribute('aria-label','Back');p.prepend(back)
+ el(p,'p','Pick a mood and tune runtime or language. Every recommendation explains why it fits.')
+ const mGrid=el(p,'div','','mood-grid')
+ const filterRow=el(p,'div','','chip-row')
+ const actionRow=el(p,'div','','row')
+ const out=el(p,'div','')
+ let activeMood=MC.MOOD_DEFINITIONS[0].id
+ let maxRuntimeMin=null
+ let langFilter=''
+ let previousIds=[]
+ let refreshCount=0
+ function render(){
+  for(const b of mGrid.children)b.setAttribute('aria-pressed',String(b.dataset.mid===activeMood))
+  for(const b of filterRow.children){
+   if(b.dataset.rt!==undefined)b.setAttribute('aria-pressed',String(Number(b.dataset.rt)===maxRuntimeMin))
+   if(b.dataset.lang!==undefined)b.setAttribute('aria-pressed',String(b.dataset.lang===langFilter))
+  }
+  out.replaceChildren()
+  const filters={}
+  if(maxRuntimeMin)filters.maxRuntimeMin=maxRuntimeMin
+  if(langFilter)filters.languages=[langFilter]
+  const res=MC.recommendByMood(getFilteredCatalog(catalogPool()),activeMood,filters,{limit:8,excludeIds:previousIds,refreshCount})
+  if(!res.picks.length){
+   el(out,'p','No exact matches for those filters.','empty-note')
+   if(res.relaxHints.length){
+    const h=el(out,'div','','chip-row')
+    res.relaxHints.forEach(hint=>el(h,'span',hint,'chip'))
+   }
+   return
+  }
+  previousIds=res.picks.map(x=>x.id)
+  res.picks.forEach(pick=>{
+   const m=pick.item
+   const card=el(out,'div','','pick-card')
+   const img=el(card,'img');img.alt='';img.src=posterUrl(m);img.onerror=()=>img.style.display='none'
+   const body=el(card,'div','','pick-card-body')
+   el(body,'h3',m.name)
+   renderMetadata(el(body,'div','','meta'),m)
+   if(pick.reasons.length){
+    const rt=el(body,'div','','reason-tags')
+    pick.reasons.slice(0,3).forEach(r=>el(rt,'span',r))
+   }
+   const acts=el(body,'div','','pick-card-actions')
+   button(acts,'Play',()=>openMovie(m,true),'primary')
+   const pv=button(acts,'Preview',()=>openPreviewSheet(m,pv,pick.reasons))
+   button(acts,'Details',()=>openMovie(m))
+  })
+ }
+ MC.MOOD_DEFINITIONS.forEach(md=>{
+  const b=button(mGrid,'',()=>{activeMood=md.id;previousIds=[];refreshCount=0;render()},'mood-card')
+  b.dataset.mid=md.id
+  el(b,'b',md.label)
+  el(b,'small',md.description)
+ })
+ for(const [lbl,rt] of [['≤ 90 min',90],['≤ 120 min',120]]){
+  const b=button(filterRow,lbl,()=>{maxRuntimeMin=maxRuntimeMin===rt?null:rt;previousIds=[];render()},'chip')
+  b.dataset.rt=String(rt)
+ }
+ for(const l of ['Hindi','Telugu','English','Korean']){
+  const b=button(filterRow,l,()=>{langFilter=langFilter===l?'':l;previousIds=[];render()},'chip')
+  b.dataset.lang=l
+ }
+ button(actionRow,'Refresh picks',()=>{refreshCount++;render()})
+ render()
+}
+function openMysteryPremiere(trigger){
+ if(!MC)return
+ const prof=activeProfile()
+ let seed=Date.now()
+ function showPick(){
+  const res=MC.pickMysteryPremiere(getFilteredCatalog(catalogPool()),{
+   watchedIds:getWatchedIdSet(),
+   dismissedIds:[...hiddenIds],
+   maxAgeRating:prof?.isChild?prof.maxAgeRating:null,
+   seed
+  })
+  const sheet=makeSheet(document.body,'Mystery Premiere','A surprise pick from your available catalog, avoiding titles you already watched or dismissed.')
+  if(!res.item){
+   el(sheet.items,'p','No unwatched titles left in the current pool. Try resetting hidden titles or switching profile.')
+   showSheet(sheet,trigger)
+   return
+  }
+  const m=res.item
+  const card=el(sheet.items,'div','','pick-card')
+  const img=el(card,'img');img.alt='';img.src=posterUrl(m);img.onerror=()=>img.style.display='none'
+  const body=el(card,'div','','pick-card-body')
+  el(body,'h3',m.name)
+  renderMetadata(el(body,'div','','meta'),m)
+  el(sheet.items,'p',m.description||'Tap Play or Details to start watching.')
+  button(sheet.items,'Play Mystery Premiere',()=>{closeSheet();openMovie(m,true)})
+  const pv=button(sheet.items,'Preview',()=>{closeSheet();openPreviewSheet(m,trigger)})
+  button(sheet.items,'Open details',()=>{closeSheet();openMovie(m)})
+  button(sheet.items,'Spin again ('+res.remainingCount+' more)',()=>{seed+=7919;closeSheet();showPick()})
+  showSheet(sheet,trigger)
+ }
+ showPick()
+}
+function select(name,opts={}){
  collapsePreview()
  epoch++;tab=name;prior=null
  document.body.classList.toggle('tab-sub',name!=='Home')
@@ -1747,8 +2468,45 @@ function select(name){
   const q=el(bar,'input');q.type='search';q.placeholder='Search movies, shows & anime';q.setAttribute('aria-label',q.placeholder)
   const clr=button(bar,'',()=>{q.value='';q.oninput();q.focus()},'search-clear')
   icon(clr,'close');clr.setAttribute('aria-label','Clear search');clr.hidden=true
-  const status=el(p,'div','','meta'),discoverHost=el(p,'div','','search-discover'),grid=el(p,'div','','grid'),relHost=el(p,'div','','similar-host')
+  const status=el(p,'div','','meta'),askHost=el(p,'div','','ask-box'),discoverHost=el(p,'div','','search-discover'),grid=el(p,'div','','grid'),relHost=el(p,'div','','similar-host')
   status.setAttribute('role','status')
+  // Ask MELORA natural-language query + editable filter chips
+  const askHead=el(askHost,'h3','Ask MELORA')
+  const askInp=el(askHost,'input');askInp.type='search';askInp.placeholder='Try: "90 min Telugu thriller without horror"';askInp.setAttribute('aria-label','Ask MELORA query')
+  const askChips=el(askHost,'div','','chip-row')
+  const askExamples=el(askHost,'div','','ask-examples')
+  for(const ex of ['90 min thriller','Telugu drama','Mind-bending sci-fi 2010s','Unwatched comedy']){
+   button(askExamples,ex,()=>{askInp.value=ex;runAskMelora(ex)})
+  }
+  let askState=null
+  function runAskMelora(text,overrideState){
+   if(!MC)return
+   const parsed=overrideState||MC.parseAskMeloraQuery(text||askInp.value)
+   askState=parsed
+   const res=MC.executeAskMelora(getFilteredCatalog(catalogPool()),askState,{watchedIds:getWatchedIdSet()})
+   askChips.replaceChildren()
+   const addChip=(lbl,onRemove)=>{
+    const cb=button(askChips,'',()=>{onRemove();runAskMelora('',askState)},'chip active')
+    cb.append(lbl);el(cb,'span','×','chip-remove')
+   }
+   if(askState.runtime?.maxMin)addChip(`≤ ${askState.runtime.maxMin}m`,()=>{askState.runtime.maxMin=null})
+   ;(askState.languages||[]).forEach(l=>addChip(l,()=>{askState.languages=askState.languages.filter(x=>x!==l)}))
+   ;(askState.includeGenres||[]).forEach(g=>addChip(g,()=>{askState.includeGenres=askState.includeGenres.filter(x=>x!==g)}))
+   ;(askState.excludeGenres||[]).forEach(g=>addChip('No '+g,()=>{askState.excludeGenres=askState.excludeGenres.filter(x=>x!==g)}))
+   if(askState.type)addChip(askState.type==='series'?'Series':'Movies',()=>{askState.type=null})
+   if(askState.unwatchedOnly)addChip('Unwatched',()=>{askState.unwatchedOnly=false})
+   if(askState.director)addChip('Dir: '+askState.director,()=>{askState.director=null})
+   if(askState.year?.min||askState.year?.exact)addChip(String(askState.year.exact||`${askState.year.min}s`),()=>{askState.year={}})
+   grid.replaceChildren();relHost.replaceChildren();discoverHost.replaceChildren()
+   res.results.slice(0,30).forEach(m=>{
+    const wrap=el(grid,'div','','poster-wrap')
+    poster(wrap,m,mediaType(m)==='series'?'Series':(m.releaseInfo||''))
+   })
+   status.textContent=`Ask MELORA · ${res.totalMatches} match${res.totalMatches===1?'':'es'}`+(res.relaxHints.length?` · Try: ${res.relaxHints[0]}`:'')
+  }
+  askInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();runAskMelora(askInp.value)}}
+  if(opts.askQuery){askInp.value=opts.askQuery;setTimeout(()=>runAskMelora(opts.askQuery),0)}
+  else if(opts.askMode){setTimeout(()=>askInp.focus(),50)}
   let timer,sigTimer,lastSearchSeedKey=''
   function pickSearchSeed(items,query){
    if(!items||!items.length)return null
@@ -1931,22 +2689,67 @@ function select(name){
   let mode='saved'
   const bSaved=button(seg,'My List',()=>{mode='saved';paint()})
   const bHist=button(seg,'Continue Watching',()=>{mode='history';paint()})
+  const bQueue=button(seg,'Queue',()=>{mode='queue';paint()})
+  const bJournal=button(seg,'Journal',()=>{mode='journal';paint()})
   p.insertBefore(stats,grid);p.insertBefore(seg,grid)
   function paint(){
    bSaved.setAttribute('aria-pressed',String(mode==='saved'))
    bHist.setAttribute('aria-pressed',String(mode==='history'))
+   bQueue.setAttribute('aria-pressed',String(mode==='queue'))
+   bJournal.setAttribute('aria-pressed',String(mode==='journal'))
    grid.replaceChildren()
-   p.querySelectorAll('.empty-note,.empty-row').forEach(x=>x.remove())
+   p.querySelectorAll('.empty-note,.empty-row,.queue-item,.journal-item,.journal-export-btn').forEach(x=>x.remove())
    if(mode==='saved'){
     saved.forEach(m=>poster(grid,m,mediaType(m)==='series'?'Series':''))
     if(!saved.length){
      el(p,'p','Add movies and shows with the + button on any title.','empty-note')
      button(el(p,'div','','row empty-row'),'Explore titles',()=>select('Explore')).focus()
     }
-   }else{
-    cont.forEach(({movie,badge,frac})=>poster(grid,movie,badge,frac))
-    if(!cont.length){
+   }else if(mode==='history'){
+    const latestCont=buildContinueItems()
+    latestCont.forEach(({movie,badge,frac})=>{
+     const wrap=el(grid,'div','','poster-wrap')
+     poster(wrap,movie,badge,frac)
+     const rem=button(wrap,'×',e=>{e.stopPropagation();removeContinueItem(movie,movie._progressKey);paint()},'poster-remove')
+     rem.setAttribute('aria-label','Remove '+(movie.name||'title')+' from Continue watching')
+    })
+    if(!latestCont.length){
      el(p,'p','Movies and episodes you start watching will appear here.','empty-note')
+    }
+   }else if(mode==='queue'){
+    if(!watchQueue.length){
+     el(p,'p','Your Watch Queue is empty. Tap "+ Queue" on any title to build your lineup.','empty-note')
+    }else{
+     watchQueue.forEach((qm,idx)=>{
+      const row=el(p,'div','','queue-item')
+      const body=el(row,'div','','queue-item-body')
+      el(body,'b',`${idx+1}. ${qm.name}`)
+      el(body,'small',(qm.releaseInfo||'')+(qm.lang?' · '+qm.lang:''))
+      const acts=el(row,'div','','queue-actions')
+      button(acts,'Play',()=>openMovie(qm,true))
+      if(idx>0)button(acts,'↑',()=>{moveWatchQueue(idx,-1);paint()})
+      if(idx<watchQueue.length-1)button(acts,'↓',()=>{moveWatchQueue(idx,1);paint()})
+      button(acts,'×',()=>{toggleWatchQueue(qm);paint()})
+     })
+    }
+   }else{
+    const entries=filmJournal?filmJournal.list():[]
+    if(!entries.length){
+     el(p,'p','No journal entries yet. Open any movie or show and tap "Log in Journal".','empty-note')
+    }else{
+     entries.forEach(e=>{
+      const card=el(p,'div','','journal-item')
+      const body=el(card,'div','','journal-item-body')
+      el(body,'b',`${e.titleName||e.titleId} · ${'★'.repeat(e.rating||0)}`)
+      if(e.notes)el(body,'p',e.notes)
+      const acts=el(card,'div','','queue-actions')
+      button(acts,'Delete',()=>{filmJournal.remove(e.id);saveFilmJournal();paint()})
+     })
+     button(p,'Export Journal JSON',()=>{
+      const json=filmJournal.exportJson()
+      try{const b=new Blob([json],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='melora-film-journal.json';a.click()}catch{}
+      if(navigator.clipboard)navigator.clipboard.writeText(json).catch(()=>{})
+     },'journal-export-btn')
     }
    }
   }
@@ -1957,15 +2760,20 @@ function select(name){
    p.classList.add('discover')
    grid.remove()
    const cards=el(p,'div','','explore-cards')
-   for(const [labelTxt,target,cls,ico] of [
-    ['Trending','Trending','ec-trend','flame'],
-    ['Top Rated','Top rated','ec-top','star'],
-    ['New Releases','Latest releases','ec-new','film'],
-    ['Popular Movies','Popular','ec-lang','globe']
+   for(const [labelTxt,fn,cls,ico] of [
+    ['Mood Cinema',()=>openMoodCinema(),'ec-trend','flame'],
+    ['Mystery Premiere',()=>openMysteryPremiere(),'ec-top','star'],
+    ['Movie Night',()=>openMovieNight(),'ec-new','film'],
+    ['Ask MELORA',()=>select('Search',{askMode:true}),'ec-lang','discover'],
+    ['Trending',()=>collection('Trending'),'ec-trend','flame'],
+    ['Top Rated',()=>collection('Top rated'),'ec-top','star'],
+    ['New Releases',()=>collection('Latest releases'),'ec-new','film'],
+    ['Popular Movies',()=>collection('Popular'),'ec-lang','globe']
    ]){
-    const c=button(cards,'',()=>collection(target),'explore-card '+cls)
+    const c=button(cards,'',fn,'explore-card '+cls)
     icon(c,ico);el(c,'b',labelTxt)
    }
+   renderEditorialCollectionsRail(p)
    recentSection(p)
    for(const [heading,options] of [['Languages',languages],['Genres',genres]]){
     el(p,'h2',heading)
@@ -2298,14 +3106,27 @@ function openMovie(m,play=false,returning=false){
  langBtn.setAttribute('aria-haspopup','dialog')
  langBtn.setAttribute('aria-expanded','false')
  const dismiss=button(tools,'',()=>{
-  sendRecEvent('dismiss',m)
-  recDirty=true
-  recFeed=null
-  status.textContent='Removed from recommendations'
+  hideTitleFromDiscovery(m)
+  status.textContent='Hidden from recommendations'
   setTimeout(()=>{if(request===token&&!detail.hidden){focusBefore=null;goBack()}},320)
  },'dismiss')
- label(dismiss,'dislike','Not for me')
- dismiss.setAttribute('aria-label','Not for me')
+ label(dismiss,'dislike','Hide')
+ dismiss.setAttribute('aria-label','Hide title')
+ const reduceBtn=button(tools,'Fewer like this',()=>{
+  reduceSimilarTitles(m)
+  status.textContent='Reduced similar titles'
+  setTimeout(()=>{if(request===token&&!detail.hidden){focusBefore=null;goBack()}},320)
+ })
+ const queueBtn=button(tools,isInWatchQueue(m)?'In Queue':'+ Queue',()=>{
+  const added=toggleWatchQueue(m)
+  queueBtn.textContent=added?'In Queue':'+ Queue'
+  status.textContent=added?'Added to Watch Queue':'Removed from Watch Queue'
+ })
+ const pvBtn=button(tools,'Preview',()=>openPreviewSheet(m,pvBtn))
+ const journalBtn=button(tools,'Log in Journal',()=>openJournalEntrySheet(m,journalBtn))
+ const handoffBtn=button(tools,'Handoff',()=>openWatchHandoff(handoffBtn,{movie:m,season:curSeason,episode:curEpisode,positionMs:(progress[currentProgressKey()]?.seconds||0)*1000}))
+ const subBtn=button(tools,'Subtitles',()=>openSubtitleStudio(subBtn))
+ const healthBtn=button(tools,'Health',()=>openPlaybackHealth(healthBtn))
  action.focus({preventScroll:true})
 
  const genreBox=el(detail,'div','','genre-pills')
@@ -2317,6 +3138,21 @@ function openMovie(m,play=false,returning=false){
  }
  paintGenres()
  detail.insertBefore(genreBox,synopsis)
+
+ // Spoiler-Free Recap & Credits Companion
+ const recapCard=el(detail,'div','','detail-card')
+ const recapHead=el(recapCard,'h3','Spoiler-Free Recap')
+ const recapToggle=button(recapHead,'Show',()=>{
+  recapBody.hidden=!recapBody.hidden
+  recToggleLabel()
+ })
+ function recToggleLabel(){recapToggle.textContent=recapBody.hidden?'Show':'Hide'}
+ const recapBody=el(recapCard,'div','','recap-box');recBody.hidden=true
+ const glRecap=Array.isArray(m.genres)?m.genres:(Array.isArray(m.genre)?m.genre:[])
+ const recCur=progress[currentProgressKey()]
+ const whereText=recCur?.completed?'You finished this title.':(recCur?.seconds?`You left off at ${formatTime(recCur.seconds)}${type==='series'?' (S'+curSeason+' E'+curEpisode+')':''}.`:'No playback progress recorded yet.')
+ recapBody.textContent=`${m.name} (${m.releaseInfo||m.year||'—'}) is a ${origLang?origLang+' ':''}${glRecap.slice(0,2).join(' / ')||(type==='series'?'series':'film')}. ${whereText} Premise: ${(m.description||'A curated selection in your library.').slice(0,180)}`
+ detail.insertBefore(recapCard,synopsis.nextSibling)
 
  const status=el(detail,'small')
  const epHost=el(detail,'div','','ep-host')
@@ -2345,9 +3181,9 @@ function openMovie(m,play=false,returning=false){
   }
   const strip=el(castPanel,'div','','cast-strip')
   for(const d of dirList.slice(0,2)){
-   const card=el(strip,'div','','cast-card')
+   const card=button(strip,'',()=>{goBack();select('Search',{askQuery:'directed by '+d})},'cast-card')
    el(card,'div',d.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase(),'cast-avatar')
-   el(card,'span',d);el(card,'small','Director')
+   el(card,'span',d);el(card,'small','Director · Tap to explore')
   }
   for(const c of castList.slice(0,12)){
    const card=el(strip,'div','','cast-card')

@@ -10,14 +10,14 @@
 :root{
  --font-ui:"Inter","Noto Sans",system-ui,-apple-system,sans-serif;
  --font-display:"Plus Jakarta Sans","Inter","Noto Sans",system-ui,sans-serif;
- --red:#f20d2d;--red-deep:#b80820;--green:#46d369;
- --surface:#101010;--surface-2:#171717;--surface-3:#24242a;
+ --red:#E50914;--red-deep:#B80710;--green:#46d369;
+ --surface:#141418;--surface-2:#1C1C22;--surface-3:#24242A;
  --border:#ffffff1a;--border-strong:#ffffff2e;
- --text:#fff;--text-2:#e4e4ea;--muted:#9a9aa4;
+ --text:#FFFFFF;--text-2:#E4E4E7;--muted:#A1A1AA;
  --gutter:4.5vw;--header:10.5vh;--gap:1.15vw;
  --tile:15.8vw;--wide:42.6vw;
  --ease:cubic-bezier(.2,0,0,1);
- color-scheme:dark;background:#050505;color:var(--text);
+ color-scheme:dark;background:#09090B;color:var(--text);
  font:400 1.48vw/1.38 var(--font-ui);
  -webkit-font-smoothing:antialiased;text-rendering:auto;
 }
@@ -46,7 +46,7 @@ header .profile:focus{background:#ffffff24;color:#fff;box-shadow:0 0 0 .18vw #ff
 .profile .icon{width:.95vw;height:.95vw;stroke-width:2.6;opacity:.85}
 .wordmark{height:2.4vw;width:auto;right:var(--gutter);fill:var(--red)}
 main,aside{height:100vh;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:none;scroll-padding:12vh 0 4vh}
-main{position:relative;padding-top:var(--header);background:#050505}
+main{position:relative;padding-top:var(--header);background:#09090B}
 ::-webkit-scrollbar{display:none}
 .hero,aside{background-color:#101010;position:relative}
 .hero{margin:0 var(--gutter) 3.4vh;min-height:59.5vh;padding:2.4vw 2.75vw;display:flex;justify-content:flex-end;align-items:flex-start;flex-direction:column;border-radius:1.25vw;overflow:hidden;border:1px solid #ffffff16;contain:layout style paint}
@@ -311,6 +311,7 @@ aside>small:empty,.ep-host:empty,.similar-host:empty{display:none}
  <svg class="wordmark" role="img" aria-label="Melora Movies" viewBox="0 0 290 52"><g transform="translate(2,2) scale(0.38)"><path fill="#D9D9DF" d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z"/><path fill="#A60018" d="M44 35H84V39H44Z"/><path fill="#D9D9DF" d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z"/><path fill="#F20D2D" d="M84 100L80 68L94 42L102 100Z"/><polygon points="57,72 74,82 57,92" fill="#F20D2D" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/></g><text x="58" y="28" font-family="Plus Jakarta Sans,Inter,sans-serif" font-weight="800" font-size="22" letter-spacing="4" fill="#D9D9DF">MELORA</text><text x="60" y="45" font-family="Inter,sans-serif" font-weight="700" font-size="10.5" letter-spacing="7.5" fill="#F20D2D">MOVIES</text></svg>
 </header>
 <main><div class="startup" role="status">Loading library…</div></main><aside hidden aria-label="Title details"></aside>
+<script src="melora-cinema-core.js"></script>
 <script>
 function playMeloraIntroSound(force=false){
  try{
@@ -591,6 +592,7 @@ function showHero(m){
   save.refresh()
  }
  hero.refresh()
+ window.MeloraDesktopFeatures?.enhanceHero?.(hero,m)
  if(recFeed)scheduleHomePrefetch(m,1200)
  return play
 }
@@ -946,6 +948,7 @@ function openProfile(){
  for(const name of ['My list','Providers'])button(sheet.items,name,()=>{closeSheet();select(name)})
  button(sheet.items,'Preferred audio · '+prefLang,()=>{closeSheet();selectAudio(trigger)})
  button(sheet.items,'Intro sound · '+(localStorage.meloraIntroSound==='1'?'On':'Muted'),()=>{const on=localStorage.meloraIntroSound!=='1';localStorage.meloraIntroSound=on?'1':'0';if(on)playMeloraIntroSound(true);closeSheet();openProfile()})
+ window.MeloraDesktopFeatures?.enhanceProfileSheet?.(sheet,trigger)
  button(sheet.items,'Cloud sync · '+(sbSession?.user?.email?(sbSession.user.email+' ('+syncStatus+')'):(syncCode?syncCode+' ('+syncStatus+')':'Off')),()=>{closeSheet();openCloudSync(trigger)})
  profileUpdateButton=button(sheet.items,updateActionLabel(updateState),()=>triggerAppUpdate())
  profileUpdateButton.classList.toggle('update-ready',Boolean(updateState.available))
@@ -1338,6 +1341,7 @@ function watching(){
   items.slice(0,20).forEach(({movie,badge,frac})=>poster(r,movie,badge,frac))
   insertAfter.after(s)
   insertAfter=s
+  window.MeloraDesktopFeatures?.enhanceContinueWatching?.(s)
   if(focused)focusBefore=[...s.querySelectorAll('button')].find(b=>sameMovie(b.movie,focused))||s.querySelector('button')
  }else if(focused){
   focusBefore=main.querySelector('.hero .play')
@@ -1450,6 +1454,7 @@ function paintMlHome(feedData,key,force=false){
   if(list.length){rail(lang,list);langRails++}
  }
  watching()
+ window.MeloraDesktopFeatures?.injectHomeSections?.(main)
  appendCreatorFooter()
  lastMlFeedSig=sig
  if(onContinue){
@@ -1475,6 +1480,7 @@ function paintStaticHomeFallback(key,withNetwork){
  rail('Top rated',[...films].sort((a,b)=>b.imdbRating-a.imdbRating))
  languages.slice(0,6).forEach(lang=>rail(lang,films.filter(m=>m.lang===lang)))
  watching()
+ window.MeloraDesktopFeatures?.injectHomeSections?.(main)
  appendCreatorFooter()
 }
 function home(){
@@ -1591,6 +1597,7 @@ function select(name){
  }
  if(name==='Home')return home()
  const p=page(name)
+ if(window.MeloraDesktopFeatures?.handleTab?.(name,p))return
  if(name==='Providers')return directory(p)
  if(name==='Search'){
   const q=el(p,'input');q.type='search';q.placeholder='Search movies, shows & anime';q.setAttribute('aria-label',q.placeholder)
@@ -2075,6 +2082,7 @@ function openMovie(m,play=false,returning=false){
  },'dismiss')
  label(dismiss,'dislike','Not for me')
  dismiss.setAttribute('aria-label','Not for me')
+ window.MeloraDesktopFeatures?.enhanceDetail?.(detail,m,{row,tools,action,currentProgressKey,start,getAllVideos:()=>allVideos,getOrigLang:()=>origLang})
  action.focus({preventScroll:true})
 
  const status=el(detail,'small')
@@ -2348,6 +2356,7 @@ function restoreSource(failed=false){
  detail.querySelector('.play').focus()
 }
 function goBack(){
+ if(window.MeloraDesktopFeatures?.closeActiveOverlay?.())return
  if(openedSheet){closeSheet();return}
  if(!detail.hidden){
   const previous=detailStack.pop()
@@ -2603,14 +2612,35 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
  $('.profile').onclick=openProfile
  const upPill=$('.update-pill');if(upPill)upPill.onclick=triggerAppUpdate
  fetch('/update/status').then(r=>r.ok?r.json():null).then(s=>{if(s)onUpdateState(s)}).catch(()=>{})
- const navIcons={Home:'home',Search:'search',Explore:'discover','My list':'list',Languages:'info',Genres:'more',Providers:'audio'}
- for(const name of ['Home','Search','Explore','My list','Languages','Genres','Providers']){
+ const navIcons={Home:'home',Search:'search',Explore:'discover','My list':'list',Languages:'info',Genres:'more',Providers:'audio',Moods:'discover','Ask MELORA':'search',Mystery:'play',Journal:'list'}
+ for(const name of ['Home','Search','Explore','My list','Moods','Ask MELORA','Mystery','Journal','Languages','Genres','Providers']){
   const b=button(nav,'',()=>select(name))
   b.dataset.tab=name
   if(iconPaths[navIcons[name]])icon(b,navIcons[name])
   el(b,'span',name)
   if(name==='Search'){b.setAttribute('aria-label','Search');b.className='search'}
  }
+ window.MeloraDesktop={
+  getCatalogPool:()=>catalogPool(),
+  getFilms:()=>films,
+  getDirect:()=>direct,
+  getSaved:()=>saved,
+  getProgress:()=>progress,
+  deleteProgress:k=>{delete progress[k];try{const cp=parseStoredJson('cloudProgress',{});delete cp[k];localStorage.cloudProgress=JSON.stringify(cp)}catch{};watching();cloudPush?.()},
+  setProgress:(k,v)=>{progress[k]=v;watching()},
+  getProviders:()=>providers,
+  openMovie:(m,play)=>openMovie(m,play),
+  selectTab:name=>select(name),
+  poster:(parent,m,badge,frac)=>poster(parent,m,badge,frac),
+  rail:(title,list,url,type,sub)=>rail(title,list,url,type,sub),
+  el,button,label,icon,renderMetadata,canonicalId,getImdb,getTmdb,mediaType,sameMovie,progressKey,formatTime,formatRuntime,sendRecEvent,watching,home,page,saveButton,
+  getMain:()=>main,getDetail:()=>detail,getNav:()=>nav,getTab:()=>tab,getOpenedSheet:()=>openedSheet,closeSheet,makeSheet,showSheet,
+  getPrefLang:()=>prefLang,
+  setRecDirty:v=>{recDirty=v;if(v)recFeed=null},
+  showHero:m=>showHero(m),
+  getLanguages:()=>languages
+ }
+ window.MeloraDesktopFeatures?.init?.()
  if(!localStorage.recSavedSyncedV1&&saved.length){
   localStorage.recSavedSyncedV1='1'
   saved.slice(0,20).forEach(m=>sendRecEvent('save',m))
@@ -2625,4 +2655,4 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
  el(box,'p','Check your connection and try again.')
  button(el(box,'div','','row'),'Try again',()=>location.reload()).focus()
 })
-</script></html>
+</script><script src="melora-desktop-features.js"></script></html>

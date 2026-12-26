@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets"
+        xmlns:tizen="http://tizen.org/ns/widgets"
+        id="https://melora.movies/tizen"
+        version="1.0.0"
+        viewmodes="maximized">
+  <tizen:application id="MeloraTV01.MeloraMovies"
+                     package="MeloraTV01"
+                     required_version="6.0"/>
+  <author href="https://melora.movies">Melora Movies</author>
+  <content src="index.html"/>
+  <description>Melora Movies 10-foot Samsung Tizen TV experience with D-pad navigation and HTML5/AVPlay compatibility diagnostics.</description>
+  <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+  <feature name="http://tizen.org/feature/tv.display"/>
+  <icon src="icon.png"/>
+  <name>Melora Movies</name>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+  <tizen:profile name="tv-samsung"/>
+  <tizen:setting screen-orientation="landscape"
+                 context-menu="enable"
+                 background-support="disable"
+                 encryption="disable"
+                 install-location="auto"
+                 hwkey-event="enable"/>
+  <access origin="*" subdomains="true"/>
+</widget>

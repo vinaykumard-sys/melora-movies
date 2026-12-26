@@ -73,3 +73,109 @@
 aside:not([hidden]):not([inert])~.fd-detail-back{display:flex}
 .fd-detail-back:is(:hover,:focus-visible){color:#111;background:white}
 .fd-desktop input{cursor:text}
+
+/* === MELORA Cinema System (Phases 2-5) === */
+:root{
+ --melora-bg:#09090B;--melora-surface:#141418;--melora-crimson:#E50914;--melora-silver:#E4E4E7;
+ --melora-muted:#A1A1AA;--melora-border:rgba(228,228,231,.14);--melora-glass:rgba(20,20,24,.86);
+}
+.fd-desktop body,.fd-desktop main{background:var(--melora-bg)}
+.fd-desktop header{background:linear-gradient(180deg,#09090B 0%,#0E0E12 100%);border-right:1px solid var(--melora-border);overflow-y:auto}
+.fd-desktop header button.current:not(:focus){background:rgba(229,9,20,.16);color:#fff;box-shadow:inset 3px 0 0 var(--melora-crimson)}
+
+/* Reduced motion (OS + user toggle) */
+@media (prefers-reduced-motion:reduce){
+ .melora-cinema-preview,.melora-cinema-preview img,.melora-mystery-curtain,.melora-modal{animation:none!important;transition:none!important}
+}
+.melora-reduced-motion *,.melora-reduced-motion *::before,.melora-reduced-motion *::after{
+ animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important
+}
+
+/* Cinematic Stage Hero (non-auto-rotating) */
+.fd-desktop .hero{position:relative;border:1px solid var(--melora-border);box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.melora-stage-controls{position:absolute;right:24px;bottom:22px;display:flex;align-items:center;gap:10px;z-index:4}
+.melora-stage-btn{width:38px;height:38px;border-radius:999px;background:rgba(20,20,24,.82);border:1px solid var(--melora-border);color:var(--melora-silver);font-size:16px;font-weight:700}
+.melora-stage-btn:hover,.melora-stage-btn:focus{background:#fff;color:#09090B;border-color:#fff}
+.melora-stage-dots{display:flex;align-items:center;gap:6px;padding:0 6px}
+.melora-stage-dot{width:8px;height:8px;border-radius:999px;background:rgba(228,228,231,.3);transition:width 160ms var(--ease),background-color 160ms var(--ease)}
+.melora-stage-dot.active{width:22px;background:var(--melora-crimson)}
+.melora-stage-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(229,9,20,.18);border:1px solid rgba(229,9,20,.45);color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+
+/* Continue Watching remove button */
+.melora-cw-wrap{position:relative;flex:none;display:inline-flex}
+.melora-cw-remove{position:absolute;top:8px;right:8px;z-index:6;width:28px;height:28px;border-radius:999px;background:rgba(9,9,11,.85);border:1px solid rgba(228,228,231,.28);color:var(--melora-silver);font-size:15px;line-height:1;opacity:0;transition:opacity 140ms var(--ease),background-color 140ms var(--ease)}
+.melora-cw-wrap:hover .melora-cw-remove,.melora-cw-wrap:focus-within .melora-cw-remove,.melora-cw-remove:focus{opacity:1}
+.melora-cw-remove:hover,.melora-cw-remove:focus{background:var(--melora-crimson);color:#fff;border-color:var(--melora-crimson)}
+
+/* Quick Discovery Bar & Personalized Discovery */
+.melora-quick-bar{display:flex;flex-wrap:wrap;gap:10px;margin:0 32px 24px}
+.melora-pill-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--melora-surface);border:1px solid var(--melora-border);color:var(--melora-silver);font-size:13px;font-weight:600}
+.melora-pill-btn:hover,.melora-pill-btn:focus{background:var(--melora-crimson);color:#fff;border-color:var(--melora-crimson)}
+.melora-pill-btn.active{background:rgba(229,9,20,.2);border-color:var(--melora-crimson);color:#fff}
+.melora-rail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 32px}
+.melora-rail-head h2{margin-inline:0!important}
+.melora-reduce-btn{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--melora-border);color:var(--melora-muted);font-size:12px;font-weight:600}
+.melora-reduce-btn:hover,.melora-reduce-btn:focus{background:#fff;color:#09090B}
+
+/* Editorial Collections */
+.melora-collections-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin:12px 32px 28px}
+.melora-collection-card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:152px;padding:18px;border-radius:14px;background:linear-gradient(135deg,#18181f 0%,#0d0d11 100%);border:1px solid var(--melora-border);text-align:left;overflow:hidden}
+.melora-collection-card:hover,.melora-collection-card:focus{border-color:var(--melora-crimson);box-shadow:0 12px 32px rgba(0,0,0,.6);background:linear-gradient(135deg,#241216 0%,#121218 100%);color:#fff}
+.melora-collection-card .mc-eyebrow{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--melora-crimson);margin-bottom:6px}
+.melora-collection-card .mc-title{font-family:var(--font-display);font-size:18px;font-weight:800;color:#fff;margin-bottom:4px}
+.melora-collection-card .mc-sub{font-size:13px;color:var(--melora-muted);line-height:1.35}
+
+/* 800ms Hover/Focus Cinema Preview */
+.melora-cinema-preview{position:fixed;z-index:85;width:360px;border-radius:14px;overflow:hidden;background:var(--melora-surface);border:1px solid rgba(229,9,20,.55);box-shadow:0 24px 64px rgba(0,0,0,.88);pointer-events:auto;animation:fd-fade 180ms ease-out}
+.melora-cinema-preview .mcp-media{position:relative;height:190px;background:#09090B;overflow:hidden}
+.melora-cinema-preview .mcp-media img,.melora-cinema-preview .mcp-media video{width:100%;height:100%;object-fit:cover;display:block}
+.melora-cinema-preview .mcp-media img.ken-burns{animation:meloraKenBurns 9s ease-out forwards}
+@keyframes meloraKenBurns{from{transform:scale(1)}to{transform:scale(1.09)}}
+.melora-cinema-preview .mcp-media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--melora-surface) 100%)}
+.melora-cinema-preview .mcp-body{padding:12px 16px 16px}
+.melora-cinema-preview .mcp-title{font-family:var(--font-display);font-size:16px;font-weight:800;color:#fff;margin-bottom:4px}
+.melora-cinema-preview .mcp-meta{font-size:12px;color:var(--melora-muted);margin-bottom:8px}
+.melora-cinema-preview .mcp-desc{font-size:12.5px;line-height:1.4;color:var(--melora-silver);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:12px}
+.melora-cinema-preview .mcp-actions{display:flex;gap:8px}
+.melora-cinema-preview .mcp-actions button{padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,.12);color:#fff}
+.melora-cinema-preview .mcp-actions button.primary{background:var(--melora-crimson);color:#fff}
+.melora-cinema-preview .mcp-actions button:hover,.melora-cinema-preview .mcp-actions button:focus{background:#fff;color:#09090B}
+
+/* Feature Pages (Mood Cinema, Ask MELORA, Mystery Premiere, Journal, Collections) */
+.melora-panel{background:var(--melora-surface);border:1px solid var(--melora-border);border-radius:16px;padding:20px 22px;margin-bottom:20px}
+.melora-panel h2{font-size:20px;margin-bottom:8px;color:#fff}
+.melora-panel p{font-size:14px;color:var(--melora-muted);max-width:none;margin-bottom:14px}
+.melora-chip-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.melora-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--melora-border);color:var(--melora-silver);font-size:13px;font-weight:600}
+.melora-chip.active{background:rgba(229,9,20,.22);border-color:var(--melora-crimson);color:#fff}
+.melora-chip:hover,.melora-chip:focus{background:#fff;color:#09090B}
+.melora-reasons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.melora-reason-tag{font-size:11px;padding:3px 8px;border-radius:6px;background:rgba(229,9,20,.14);color:#fca5a5;border:1px solid rgba(229,9,20,.25)}
+.melora-input{width:100%;max-width:680px;padding:12px 16px;border-radius:10px;background:#0e0e12;border:1px solid var(--melora-border);color:#fff;font-size:15px;cursor:text}
+.melora-input:focus{border-color:var(--melora-crimson);box-shadow:0 0 0 3px rgba(229,9,20,.2)}
+
+/* Mystery Premiere Curtain */
+.melora-mystery-curtain{position:relative;border-radius:16px;padding:36px 28px;background:radial-gradient(circle at 50% 20%,rgba(229,9,20,.24),#141418 70%);border:1px solid rgba(229,9,20,.4);text-align:center;margin-bottom:20px}
+.melora-mystery-curtain h2{font-size:28px;margin-bottom:10px}
+
+/* Detail Extensions (Queue, Journal, Recap, Credits, Subtitle, Health, Night Mode, Handoff) */
+.melora-detail-tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.melora-detail-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:16px 0 24px}
+.melora-card{background:rgba(20,20,24,.9);border:1px solid var(--melora-border);border-radius:12px;padding:14px 16px}
+.melora-card h3{font-size:14px;font-weight:700;color:var(--melora-silver);margin:0 0 8px;letter-spacing:.02em}
+.melora-card p,.melora-card li{font-size:13px;line-height:1.45;color:var(--melora-muted);max-width:none}
+
+/* Modals (Cinema Night Mode, Subtitle Studio, Playback Health, Profiles, Match, Handoff) */
+.melora-modal-backdrop{position:fixed;inset:0;z-index:240;background:rgba(9,9,11,.84);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px}
+.melora-modal{width:min(680px,92vw);max-height:86vh;overflow-y:auto;background:var(--melora-surface);border:1px solid var(--melora-border);border-radius:18px;padding:24px;box-shadow:0 30px 90px rgba(0,0,0,.85);color:#fff}
+.melora-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.melora-modal-head h2{font-size:22px;margin:0}
+.melora-close-btn{width:34px;height:34px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-size:18px}
+.melora-close-btn:hover,.melora-close-btn:focus{background:#fff;color:#09090B}
+.melora-form-grid{display:grid;gap:12px;margin:12px 0}
+.melora-form-grid label{display:grid;gap:6px;font-size:13px;color:var(--melora-silver);font-weight:600}
+.melora-form-grid select,.melora-form-grid textarea,.melora-form-grid input{padding:10px 12px;border-radius:8px;background:#09090B;border:1px solid var(--melora-border);color:#fff;font-size:14px;cursor:text}
+.melora-sub-preview{padding:16px;border-radius:10px;background:#050507;border:1px solid var(--melora-border);text-align:center;margin:10px 0}
+.melora-night-mode{position:fixed;inset:0;z-index:250;background:radial-gradient(circle at 50% 35%,rgba(229,9,20,.14),#040406 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center}
+.melora-night-mode h2{font-size:32px;margin:0}
+.melora-night-mode p{font-size:15px;color:var(--melora-silver);max-width:520px}

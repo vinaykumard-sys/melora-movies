@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Melora Movies — Tizen TV</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Tizen WebAPIs are injected by the TV runtime; harmlessly absent in desktop browsers -->
+  <script type="text/javascript" src="$WEBAPIS/webapis/webapis.js" defer></script>
+  <script type="text/javascript" src="app.js" defer></script>
+</head>
+<body>
+  <div class="tv-shell" id="tv-shell">
+    <header class="tv-header" aria-label="Primary navigation">
+      <div class="brand-lockup" aria-label="Melora Movies">
+        <svg class="brand-emblem" viewBox="0 0 128 128" aria-hidden="true">
+          <path fill="#D9D9DF" d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z"/>
+          <path fill="#A60018" d="M44 35H84V39H44Z"/>
+          <polygon points="64,23 68,28 64,33 60,28" fill="#F20D2D"/>
+          <path fill="#D9D9DF" d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z"/>
+          <path fill="#F20D2D" d="M84 100L80 68L94 42L102 100Z"/>
+          <polygon points="57,72 74,82 57,92" fill="#F20D2D" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-wordmark">
+          <span class="brand-title">MELORA</span>
+          <span class="brand-sub">MOVIES</span>
+        </div>
+      </div>
+
+      <nav class="top-nav" id="top-nav" aria-label="Sections">
+        <button type="button" class="nav-btn is-active" data-nav="home" data-focus-group="nav">Home</button>
+        <button type="button" class="nav-btn" data-nav="movies" data-focus-group="nav">Movies</button>
+        <button type="button" class="nav-btn" data-nav="series" data-focus-group="nav">Series</button>
+        <button type="button" class="nav-btn" data-nav="compat" data-focus-group="nav">Compatibility Lab</button>
+      </nav>
+
+      <div class="runtime-pill" id="runtime-pill" aria-live="polite">
+        <span class="pill-dot"></span>
+        <span id="runtime-label">Checking Tizen runtime…</span>
+      </div>
+    </header>
+
+    <main id="home-view" class="view is-active" aria-label="Home Stage and Rails">
+      <section class="hero-stage" id="hero-stage" aria-label="Featured title">
+        <div class="hero-backdrop" id="hero-backdrop"></div>
+        <div class="hero-content">
+          <div class="hero-eyebrow" id="hero-eyebrow">FEATURED PREMIERE</div>
+          <h1 class="hero-title" id="hero-title">Big Buck Bunny</h1>
+          <div class="hero-meta" id="hero-meta">
+            <span class="meta-badge">4K / 1080p</span>
+            <span>2008</span>
+            <span>Animation · Comedy</span>
+            <span>10 min</span>
+          </div>
+          <p class="hero-desc" id="hero-desc">
+            A giant, gentle rabbit confronts a trio of mischievous rodents in Blender Foundation's open-license animated short, ideal for verifying Tizen 10-foot playback and D-pad focus.
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="btn-primary" id="hero-play-btn" data-focus-group="hero">
+              Play Sample
+            </button>
+            <button type="button" class="btn-secondary" id="hero-compat-btn" data-focus-group="hero">
+              Open Compatibility Lab
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="rails-container" id="rails-container" aria-label="Content rails"></section>
+    </main>
+
+    <section id="compat-view" class="view compat-view" hidden aria-label="HTML5 and AVPlay Compatibility Test View">
+      <div class="compat-header">
+        <div>
+          <div class="hero-eyebrow">DIAGNOSTICS &amp; PLAYBACK</div>
+          <h1 class="compat-title">HTML5 &amp; Samsung AVPlay Compatibility Lab</h1>
+          <p class="compat-subtitle">
+            Test authorized open-license streams across HTML5 <code>&lt;video&gt;</code> and Tizen <code>webapis.avplay</code>, and verify Samsung remote key events.
+          </p>
+        </div>
+        <button type="button" class="btn-secondary" id="compat-back-btn" data-focus-group="compat-controls">
+          Back to Home
+        </button>
+      </div>
+
+      <div class="compat-grid">
+        <div class="player-panel">
+          <div class="player-stage" id="player-stage">
+            <video id="html5-player" class="video-surface" playsinline preload="metadata"></video>
+            <object id="av-player-obj" type="application/avplayer" class="avplay-surface" hidden></object>
+            <div class="player-overlay" id="player-overlay">
+              <div class="player-status-badge" id="player-status-badge">IDLE</div>
+              <div class="player-stream-name" id="player-stream-name">Select an authorized sample stream</div>
+              <div class="player-time" id="player-time">00:00 / 00:00</div>
+            </div>
+          </div>
+
+          <div class="player-controls">
+            <button type="button" class="btn-primary" id="ctrl-play-pause" data-focus-group="player">Play / Pause</button>
+            <button type="button" class="btn-secondary" id="ctrl-rew" data-focus-group="player">-10s</button>
+            <button type="button" class="btn-secondary" id="ctrl-fwd" data-focus-group="player">+10s</button>
+            <button type="button" class="btn-secondary" id="ctrl-stop" data-focus-group="player">Stop</button>
+            <button type="button" class="btn-secondary" id="ctrl-engine" data-focus-group="player">Engine: Auto</button>
+          </div>
+
+          <div class="stream-selector" id="stream-selector" aria-label="Authorized test streams"></div>
+        </div>
+
+        <aside class="diag-panel" aria-label="Capabilities and Remote Key Log">
+          <div class="diag-card">
+            <h2>Runtime &amp; Codec Capabilities</h2>
+            <dl class="cap-list" id="cap-list"></dl>
+          </div>
+
+          <div class="diag-card">
+            <h2>Remote Key Event Monitor</h2>
+            <p class="diag-hint">Press Arrow, Enter, Back (10009), or Media keys on your Samsung remote.</p>
+            <ul class="key-log" id="key-log" aria-live="polite"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <div class="exit-dialog" id="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-title" hidden>
+      <div class="exit-card">
+        <h2 id="exit-title">Exit Melora Movies?</h2>
+        <p>Press Exit App to close the Tizen TV application, or Cancel to keep browsing.</p>
+        <div class="exit-actions">
+          <button type="button" class="btn-primary" id="exit-confirm-btn" data-focus-group="exit">Exit App</button>
+          <button type="button" class="btn-secondary" id="exit-cancel-btn" data-focus-group="exit">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="tv-footer" aria-label="Remote hints">
+      <span><strong>D-Pad</strong> Navigate</span>
+      <span><strong>Enter</strong> Select</span>
+      <span><strong>Back</strong> Return / Exit</span>
+      <span><strong>Play/Pause</strong> Media Control</span>
+    </footer>
+  </div>
+</body>
+</html>
