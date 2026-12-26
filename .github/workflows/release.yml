@@ -193,3 +193,45 @@ jobs:
           if [ ${#FILES[@]} -gt 0 ]; then
             gh release upload "$RELEASE_TAG" "${FILES[@]}" --clobber
           fi
+  finalize-manifest:
+    needs: [release, release-windows, release-macos]
+    if: always() && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Update release update.json with Windows & macOS assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/manifest-out"
+          mkdir -p "$OUT"
+          gh release download "$RELEASE_TAG" -D "$OUT" -p "update.json" -p "*.exe" -p "*.dmg" || true
+          if [ ! -f "$OUT/update.json" ]; then exit 0; fi
+          node -e '
+            const fs = require("fs"), path = require("path"), crypto = require("crypto");
+            const [outDir, tag, repo] = process.argv.slice(1);
+            const manifestPath = path.join(outDir, "update.json");
+            const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+            const base = `https://github.com/${repo}/releases/download/${tag}`;
+            const addAsset = (key, file, minOs) => {
+              const buf = fs.readFileSync(path.join(outDir, file));
+              manifest.assets[key] = {
+                url: `${base}/${encodeURIComponent(file)}`,
+                sha256: crypto.createHash("sha256").update(buf).digest("hex"),
+                sizeBytes: buf.length,
+                minOs
+              };
+            };
+            for (const f of fs.readdirSync(outDir)) {
+              const low = f.toLowerCase();
+              if (low.endsWith(".exe")) addAsset(low.includes("portable") ? "windows-portable" : "windows-setup", f, "Windows 10/11 (x64)");
+              else if (low.includes(".dmg")) addAsset(low.includes("arm64") ? "macos-arm64" : "macos-x64", f, "macOS 12+");
+            }
+            manifest.notes = `Melora Movies ${tag} — Android Mobile, Android TV, Windows, macOS & Linux release.`;
+            fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+          ' "$OUT" "$RELEASE_TAG" "$REPO"
+          gh release upload "$RELEASE_TAG" "$OUT/update.json" --clobber
