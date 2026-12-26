@@ -195,7 +195,7 @@ jobs:
           fi
 
   finalize-manifest:
-    needs: [release, release-windows, release-macos]
+    needs: [release, release-windows]
     if: always() && needs.release.result == 'success'
     runs-on: ubuntu-latest
     permissions:
