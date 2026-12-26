@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' fdapp:; script-src 'self' fdapp: 'unsafe-inline'; style-src 'self' fdapp: 'unsafe-inline'; img-src 'self' fdapp: https: data: blob:; media-src 'self' fdapp: https: blob:; font-src 'self' fdapp: data:; connect-src 'self' fdapp: http://127.0.0.1:* https:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Melora Movies</title>
 <style>
 @font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:600 800;font-display:swap;src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -537,6 +538,7 @@ function addArtwork(box,m,preview=false){
  })
 }
 function poster(parent,m,badgeText='',progFrac=0){
+ m=window.MeloraCinemaCore?.normalizeTitleForDisplay?window.MeloraCinemaCore.normalizeTitleForDisplay(m):m
  const idx=parent.childElementCount
  const b=button(parent,'',()=>{
   b.focus({preventScroll:true})
@@ -576,6 +578,7 @@ function timeline(parent,rec){
  track.setAttribute('aria-valuetext',formatTime(rec.seconds)+' of '+formatTime(rec.duration))
 }
 function showHero(m){
+ m=window.MeloraCinemaCore?.normalizeTitleForDisplay?window.MeloraCinemaCore.normalizeTitleForDisplay(m):m
  const hero=el(main,'div','','hero')
  hero.movie=m
  info(hero,m)
@@ -945,7 +948,7 @@ function openCloudSync(trigger){
 function openProfile(){
  const trigger=$('.profile')
  const sheet=makeSheet(document.body,'My Melora Movies','')
- for(const name of ['My list','Providers'])button(sheet.items,name,()=>{closeSheet();select(name)})
+ for(const name of ['My List'])button(sheet.items,name,()=>{closeSheet();select(name)})
  button(sheet.items,'Preferred audio · '+prefLang,()=>{closeSheet();selectAudio(trigger)})
  button(sheet.items,'Intro sound · '+(localStorage.meloraIntroSound==='1'?'On':'Muted'),()=>{const on=localStorage.meloraIntroSound!=='1';localStorage.meloraIntroSound=on?'1':'0';if(on)playMeloraIntroSound(true);closeSheet();openProfile()})
  window.MeloraDesktopFeatures?.enhanceProfileSheet?.(sheet,trigger)
@@ -1545,60 +1548,21 @@ function category(grid,x,used){
  used.add(art)
  tile.style.setProperty('--image','url('+JSON.stringify(art)+')')
 }
-function returnToProvider(failed){
- if(!providerButton?.isConnected)return
- providerButton.focus()
- if(failed)$('.directory output').textContent='Site unavailable. Try another listing.'
-}
-function directory(p){
- p.classList.add('directory')
- const filters=el(p,'div','','row'),q=el(filters,'input')
- q.type='search';q.placeholder='Find a site';q.setAttribute('aria-label',q.placeholder)
- const output=el(p,'output'),list=el(p,'div','','entries'),pager=el(p,'div','','row')
- const prev=button(pager,'Previous',()=>paint(offset-12)),next=button(pager,'Next',()=>paint(offset+12))
- let group='All', offset=0
- for(const name of ['All','Movie links','Graded',...new Set(providers.map(site=>site.group))]){
-  button(filters,name,()=>{group=name;paint(0,false)})
- }
- function paint(start,move=true){
-  offset=start
-  for(const b of filters.querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===group)
-  const query=q.value.trim().toLowerCase()
-  const rows=providers.filter(site=>
-    (group==='All'||group===site.group||(group==='Movie links'&&site.adapter)||(group==='Graded'&&site.score!=null))&&
-    (site.name+' '+(site.adapter||'')+' '+site.host).toLowerCase().includes(query))
-  rows.sort((a,b)=>(b.score??-1)-(a.score??-1)||a.name.localeCompare(b.name))
-  list.replaceChildren()
-  for(const site of rows.slice(offset,offset+12)){
-   const b=button(list,'',()=>{
-    providerButton=b
-    location.href='freedooom://provider/'+site.index
-   })
-   el(b,'span',site.adapter||site.name)
-   el(b,'small',site.host+' · '+(site.adapter?'Movie links':'Browse manually'))
-   el(b,'b',site.score==null?'Not graded':site.score+'/18')
-  }
-  output.textContent=rows.length?`${offset+1}–${Math.min(offset+12,rows.length)} of ${rows.length} sites and mirrors · FMHY directory · Manual browse`:'No sites found. Try another name or filter.'
-  prev.hidden=!offset;next.hidden=offset+12>=rows.length
-  if(move)(list.firstChild||q).focus()
- }
- q.oninput=()=>paint(0,false)
- q.onkeydown=e=>{if(e.key==='Enter')list.firstChild?.focus()}
- paint(0,false)
- filters.querySelector('button').focus()
-}
+function returnToProvider(){}
 function select(name){
+ if(name==='My List')name='My list'
+ if(name==='Profiles'){window.MeloraDesktopFeatures?.openHouseholdProfilesModal?.();return}
  collapsePreview()
  epoch++;tab=name;prior=null
  for(const b of nav.querySelectorAll('[data-tab]')){
-  b.classList.toggle('current',b.dataset.tab===name)
-  if(b.dataset.tab===name)b.setAttribute('aria-current','page')
+  const active=b.dataset.tab===name||(name==='My list'&&b.dataset.tab==='My List')
+  b.classList.toggle('current',active)
+  if(active)b.setAttribute('aria-current','page')
   else b.removeAttribute('aria-current')
  }
  if(name==='Home')return home()
  const p=page(name)
  if(window.MeloraDesktopFeatures?.handleTab?.(name,p))return
- if(name==='Providers')return directory(p)
  if(name==='Search'){
   const q=el(p,'input');q.type='search';q.placeholder='Search movies, shows & anime';q.setAttribute('aria-label',q.placeholder)
   const status=el(p,'div','','meta'),grid=el(p,'div','','grid'),relHost=el(p,'div','','similar-host')
@@ -2612,8 +2576,8 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
  $('.profile').onclick=openProfile
  const upPill=$('.update-pill');if(upPill)upPill.onclick=triggerAppUpdate
  fetch('/update/status').then(r=>r.ok?r.json():null).then(s=>{if(s)onUpdateState(s)}).catch(()=>{})
- const navIcons={Home:'home',Search:'search',Explore:'discover','My list':'list',Languages:'info',Genres:'more',Providers:'audio',Moods:'discover','Ask MELORA':'search',Mystery:'play',Journal:'list'}
- for(const name of ['Home','Search','Explore','My list','Moods','Ask MELORA','Mystery','Journal','Languages','Genres','Providers']){
+ const navIcons={Home:'home',Search:'search',Explore:'discover',Movies:'play',Series:'discover',Anime:'play',Collections:'more','My List':'list','Continue Watching':'play',Moods:'discover','Ask MELORA':'search',Mystery:'play',Journal:'list',Languages:'info',Genres:'more',Profiles:'info'}
+ for(const name of ['Home','Search','Explore','Movies','Series','Anime','Collections','My List','Continue Watching','Moods','Ask MELORA','Mystery','Journal','Languages','Genres','Profiles']){
   const b=button(nav,'',()=>select(name))
   b.dataset.tab=name
   if(iconPaths[navIcons[name]])icon(b,navIcons[name])
@@ -2624,6 +2588,11 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
   getCatalogPool:()=>catalogPool(),
   getFilms:()=>films,
   getDirect:()=>direct,
+  getStarterShows:()=>starterShows,
+  getStarterAnime:()=>starterAnime,
+  getRecFeed:()=>recFeed,
+  buildContinueItems:()=>buildContinueItems(),
+  buildNextEpisodeItems:()=>buildNextEpisodeItems(),
   getSaved:()=>saved,
   getProgress:()=>progress,
   deleteProgress:k=>{delete progress[k];try{const cp=parseStoredJson('cloudProgress',{});delete cp[k];localStorage.cloudProgress=JSON.stringify(cp)}catch{};watching();cloudPush?.()},

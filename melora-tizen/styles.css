@@ -140,6 +140,37 @@ button {
   transform: scale(1.04);
 }
 
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75vw;
+}
+
+.quality-btn {
+  padding: 0.48vw 1vw;
+  border-radius: 999px;
+  background: var(--charcoal-2);
+  border: 1px solid var(--border-strong);
+  font-size: 0.94vw;
+  font-weight: 700;
+  color: var(--silver);
+  transition: transform 140ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.quality-btn span {
+  color: var(--crimson);
+}
+
+.quality-btn:focus {
+  background: #ffffff;
+  color: #050505;
+  transform: scale(1.04);
+}
+
+.quality-btn:focus span {
+  color: var(--crimson-deep);
+}
+
 .runtime-pill {
   display: inline-flex;
   align-items: center;
@@ -290,6 +321,96 @@ button {
   background: #ffffff;
   color: #050505;
   transform: scale(1.04);
+}
+
+/* 3D Perspective Poster Carousel */
+.carousel-3d-section {
+  margin-bottom: 2.6vh;
+}
+
+.melora-3d-carousel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.35vw;
+  padding: 1.4vw 0.6vw 2vw;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+
+.carousel-3d-card {
+  position: relative;
+  flex: 0 0 16.5vw;
+  height: 11.4vw;
+  border-radius: 0.88vw;
+  padding: 1.1vw 1.2vw;
+  background: linear-gradient(150deg, var(--charcoal-3) 0%, var(--charcoal-1) 100%);
+  border: 1px solid var(--border);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transform-style: preserve-3d;
+  transition:
+    transform 220ms var(--ease),
+    box-shadow 220ms var(--ease),
+    border-color 220ms var(--ease),
+    opacity 220ms var(--ease);
+}
+
+.carousel-3d-card.is-left {
+  transform: rotateY(14deg) translateZ(-18px) scale(0.93);
+  opacity: 0.82;
+}
+
+.carousel-3d-card.is-right {
+  transform: rotateY(-14deg) translateZ(-18px) scale(0.93);
+  opacity: 0.82;
+}
+
+.carousel-3d-card.is-far {
+  transform: translateZ(-40px) scale(0.86);
+  opacity: 0.58;
+}
+
+.carousel-3d-card.is-center,
+.carousel-3d-card:focus {
+  transform: translateZ(38px) scale(1.08);
+  opacity: 1;
+  border-color: var(--crimson);
+  background: linear-gradient(150deg, #2d1118 0%, var(--charcoal-2) 100%);
+  box-shadow:
+    0 0 0 0.22vw #ffffff,
+    0 0 2.2vw rgba(242, 13, 45, 0.52),
+    0 18px 42px rgba(0, 0, 0, 0.85);
+}
+
+/* Render Quality Tiers */
+[data-render-quality="BALANCED"] .carousel-3d-card.is-left {
+  transform: rotateY(8deg) scale(0.95);
+}
+
+[data-render-quality="BALANCED"] .carousel-3d-card.is-right {
+  transform: rotateY(-8deg) scale(0.95);
+}
+
+[data-render-quality="PERFORMANCE"] .melora-3d-carousel {
+  perspective: none;
+}
+
+[data-render-quality="PERFORMANCE"] .carousel-3d-card,
+[data-render-quality="PERFORMANCE"] .carousel-3d-card.is-left,
+[data-render-quality="PERFORMANCE"] .carousel-3d-card.is-right,
+[data-render-quality="PERFORMANCE"] .carousel-3d-card.is-far {
+  transform: none;
+  opacity: 0.88;
+  transition: none;
+}
+
+[data-render-quality="PERFORMANCE"] .carousel-3d-card.is-center,
+[data-render-quality="PERFORMANCE"] .carousel-3d-card:focus {
+  transform: scale(1.04);
+  opacity: 1;
 }
 
 /* Content Rails */
@@ -648,6 +769,19 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .melora-3d-carousel {
+    perspective: none;
+  }
+
+  .carousel-3d-card,
+  .carousel-3d-card.is-left,
+  .carousel-3d-card.is-right,
+  .carousel-3d-card.is-far,
+  .carousel-3d-card.is-center,
+  .carousel-3d-card:focus {
+    transform: none !important;
+  }
+
   *,
   *::before,
   *::after {

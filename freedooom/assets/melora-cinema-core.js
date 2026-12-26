@@ -590,15 +590,22 @@
 
     if (!rawQuery) return state;
 
-    // Runtime: under / less than / max X min(utes) or hours
-    const underMin = lower.match(/(?:under|less than|below|max|<=?)\s*(\d+)\s*(?:min|mins|minutes?)\b/);
-    if (underMin) {
+    if (/\b(?:under|less than|below|max|<=?)\s*(\d+)\s*(?:min|mins|minutes?)\b/.test(lower)) {
+      const underMin = lower.match(/(?:under|less than|below|max|<=?)\s*(\d+)\s*(?:min|mins|minutes?)\b/);
       state.runtime.maxMin = Number(underMin[1]);
       tokensRecognized.push(`runtime<=${state.runtime.maxMin}m`);
+    } else {
+      const standaloneMin = lower.match(/\b(\d+)[-\s]+(?:min|mins|minutes?)\b/);
+      if (standaloneMin) {
+        state.runtime.maxMin = Number(standaloneMin[1]);
+        tokensRecognized.push(`runtime<=${state.runtime.maxMin}m`);
+      }
     }
-    const underHr = lower.match(/(?:under|less than|below|max)\s*(\d+(?:\.\d+)?)\s*(?:hr|hrs|hour|hours)\b/);
+    const wordNums = { one: 1, two: 2, three: 3, half: 0.5 };
+    const underHr = lower.match(/(?:under|less than|below|max)\s*(\d+(?:\.\d+)?|one|two|three)\s*(?:hr|hrs|hour|hours)\b/);
     if (underHr && state.runtime.maxMin === null) {
-      state.runtime.maxMin = Math.round(Number(underHr[1]) * 60);
+      const hrs = wordNums[underHr[1]] !== undefined ? wordNums[underHr[1]] : Number(underHr[1]);
+      state.runtime.maxMin = Math.round(hrs * 60);
       tokensRecognized.push(`runtime<=${state.runtime.maxMin}m`);
     }
     const overMin = lower.match(/(?:over|more than|at least|above|>=?)\s*(\d+)\s*(?:min|mins|minutes?)\b/);
@@ -611,16 +618,27 @@
       tokensRecognized.push('short');
     }
 
-    // Languages & aliases
+    // Languages & aliases (strip subtitle phrase first so "with English subtitles" doesn't add English to spoken languages)
+    let langQuery = lower;
+    const subMatch = lower.match(/\bwith\s+([a-z]+)\s+subtitles?\b/i);
+    if (subMatch) {
+      const subLang = KNOWN_LANGUAGES.find((l) => l.toLowerCase() === subMatch[1].toLowerCase());
+      if (subLang) {
+        state.subtitles = subLang;
+        tokensRecognized.push(`subtitles:${subLang}`);
+        langQuery = lower.replace(subMatch[0], ' ');
+      }
+    }
     const langSet = new Set();
     for (const lang of KNOWN_LANGUAGES) {
-      if (new RegExp(`\\b${lang.toLowerCase()}\\b`, 'i').test(lower)) {
+      if (new RegExp(`\\b${lang.toLowerCase()}\\b`, 'i').test(langQuery)) {
         langSet.add(lang);
         tokensRecognized.push(`lang:${lang}`);
       }
     }
     for (const [alias, lang] of Object.entries(LANGUAGE_ALIASES)) {
-      if (new RegExp(`\\b${alias}\\b`, 'i').test(lower)) {
+      if (alias === 'anime') continue;
+      if (new RegExp(`\\b${alias}\\b`, 'i').test(langQuery)) {
         langSet.add(lang);
         tokensRecognized.push(`lang:${lang}`);
       }
@@ -694,14 +712,44 @@
       tokensRecognized.push('unwatchedOnly');
     }
 
-    // Type
-    if (/\b(?:series|shows?|tv)\b/i.test(lower)) {
+    // Type & Anime handling
+    if (/\banime\b/i.test(lower)) {
+      if (!/\b(?:movies?|films?)\b/i.test(lower)) {
+        state.type = 'series';
+        tokensRecognized.push('type:series');
+      } else {
+        state.type = 'movie';
+        tokensRecognized.push('type:movie');
+      }
+      state.mediaKind = 'anime';
+      if (!state.includeGenres.includes('Animation') && !state.excludeGenres.includes('Animation')) {
+        state.includeGenres.push('Animation');
+        tokensRecognized.push('genre:Animation');
+      }
+      state.keywords = [...(state.keywords || []), 'anime', 'japanese'];
+      tokensRecognized.push('mediaKind:anime');
+    } else if (/\b(?:series|shows?|tv)\b/i.test(lower)) {
       state.type = 'series';
       tokensRecognized.push('type:series');
     } else if (/\b(?:movies?|films?)\b/i.test(lower)) {
       state.type = 'movie';
       tokensRecognized.push('type:movie');
     }
+
+    // Mood / theme keywords
+    const THEME_KEYWORDS = [
+      'mind-bending', 'mind bending', 'emotional', 'overpowered',
+      'slow mystery', 'weekend binge', 'feel-good', 'feel good',
+      'cozy', 'dark', 'twist', 'revenge', 'space', 'time travel',
+    ];
+    const kwSet = new Set(state.keywords || []);
+    for (const kw of THEME_KEYWORDS) {
+      if (lower.includes(kw)) {
+        kwSet.add(kw);
+        tokensRecognized.push(`theme:${kw}`);
+      }
+    }
+    state.keywords = [...kwSet];
 
     return state;
   }
@@ -720,6 +768,10 @@
           director: null,
           unwatchedOnly: false,
           type: null,
+          mediaKind: null,
+          subtitles: null,
+          keywords: [],
+          excludedLanguages: [],
           sortBy: 'relevance',
           tokensRecognized: [],
           ...(queryOrState || {}),
@@ -727,6 +779,7 @@
 
     const items = Array.isArray(catalog) ? catalog : [];
     const watchedSet = new Set((userContext.watchedIds || []).map(String));
+    const excludedLangSet = new Set((filterState.excludedLanguages || []).map((l) => String(l).toLowerCase()));
 
     let similarRef = null;
     if (filterState.similarTo) {
@@ -746,9 +799,13 @@
     });
 
     const results = [];
+    const explanations = {};
+    const kws = Array.isArray(filterState.keywords) ? filterState.keywords.map((k) => String(k).toLowerCase()) : [];
+
     for (const item of commonFiltered) {
       const id = getItemId(item);
       if (filterState.unwatchedOnly && watchedSet.has(id)) continue;
+      if (excludedLangSet.size > 0 && excludedLangSet.has(getItemLanguage(item).toLowerCase())) continue;
 
       const yr = parseReleaseYear(item);
       if (filterState.year) {
@@ -766,6 +823,30 @@
       if (similarRef && getItemId(similarRef) === id) continue;
 
       let score = parseRating(item) * 2;
+      const itemReasons = [];
+
+      if (filterState.languages && filterState.languages.length > 0) {
+        itemReasons.push(`Language: ${getItemLanguage(item)}`);
+      }
+      if (filterState.includeGenres && filterState.includeGenres.length > 0) {
+        itemReasons.push(`Matches ${getGenres(item).join(', ')}`);
+      }
+      if (filterState.mediaKind === 'anime') {
+        if (item.mediaKind === 'anime' || getItemLanguage(item).toLowerCase() === 'japanese') {
+          score += 12;
+          itemReasons.push('Anime match');
+        }
+      }
+
+      const textBlob = `${item.name || ''} ${item.description || ''} ${getGenres(item).join(' ')} ${getItemLanguage(item)}`.toLowerCase();
+      for (const kw of kws) {
+        const parts = kw.split(/[\s-]+/).filter((p) => p.length > 2);
+        if (textBlob.includes(kw) || parts.some((p) => textBlob.includes(p))) {
+          score += 8;
+          itemReasons.push(`Theme: ${kw}`);
+        }
+      }
+
       if (similarRef) {
         const refGenres = new Set(getGenres(similarRef).map((g) => g.toLowerCase()));
         const itemGenres = getGenres(item).map((g) => g.toLowerCase());
@@ -773,8 +854,10 @@
         if (overlap === 0 && getItemLanguage(similarRef) !== getItemLanguage(item)) continue;
         score += overlap * 15;
         if (getItemLanguage(similarRef) === getItemLanguage(item)) score += 6;
+        itemReasons.push(`Similar to ${similarRef.name}`);
       }
 
+      explanations[id] = itemReasons;
       results.push({ item, score });
     }
 
@@ -796,6 +879,131 @@
       results: finalItems,
       totalMatches: finalItems.length,
       relaxHints,
+      explanations,
+    };
+  }
+
+  function createAskMeloraConversation(initialState = null) {
+    return {
+      turns: [],
+      filterState: initialState ? { ...initialState } : null,
+      lastResults: [],
+      excludedLanguages: [],
+    };
+  }
+
+  function sendAskMeloraTurn(conv, text, catalog, userContext = {}) {
+    if (!conv || typeof conv !== 'object') {
+      throw new Error('Conversation object is required');
+    }
+    const raw = String(text || '').trim();
+    const lower = raw.toLowerCase();
+
+    if (!conv.filterState) {
+      const parsed = parseAskMeloraQuery(raw);
+      conv.filterState = parsed;
+    } else {
+      const cur = {
+        ...conv.filterState,
+        runtime: { ...(conv.filterState.runtime || { minMin: null, maxMin: null }) },
+        year: { ...(conv.filterState.year || { exact: null, min: null, max: null }) },
+        languages: [...(conv.filterState.languages || [])],
+        includeGenres: [...(conv.filterState.includeGenres || [])],
+        excludeGenres: [...(conv.filterState.excludeGenres || [])],
+        keywords: [...(conv.filterState.keywords || [])],
+        excludedLanguages: [...(conv.excludedLanguages || [])],
+      };
+
+      let handledFollowUp = false;
+
+      if (/\b(?:make it shorter|shorter)\b/i.test(lower)) {
+        cur.runtime.maxMin = cur.runtime.maxMin != null ? Math.max(45, cur.runtime.maxMin - 30) : 105;
+        handledFollowUp = true;
+      }
+
+      if (/\b(?:something newer|newer)\b/i.test(lower)) {
+        cur.year.min = Math.max(Number(cur.year.min || 0), 2018);
+        cur.year.exact = null;
+        handledFollowUp = true;
+      }
+
+      if (/\b(?:different language|another language)\b/i.test(lower)) {
+        const prevLangs = cur.languages.length > 0
+          ? cur.languages
+          : (conv.lastResults.length > 0 ? [getItemLanguage(conv.lastResults[0])].filter(Boolean) : []);
+        cur.excludedLanguages = [...new Set([...(cur.excludedLanguages || []), ...prevLangs])];
+        conv.excludedLanguages = cur.excludedLanguages;
+        cur.languages = [];
+        handledFollowUp = true;
+      }
+
+      const ordinalMatch = lower.match(/\bmore like (?:the )?(first|1st|second|2nd|third|3rd|#1|#2|#3)\b/i);
+      if (ordinalMatch && conv.lastResults.length > 0) {
+        const ordMap = { first: 0, '1st': 0, '#1': 0, second: 1, '2nd': 1, '#2': 1, third: 2, '3rd': 2, '#3': 2 };
+        const idx = ordMap[ordinalMatch[1].toLowerCase()];
+        if (idx !== undefined && conv.lastResults[idx]) {
+          cur.similarTo = conv.lastResults[idx].name;
+          handledFollowUp = true;
+        }
+      }
+
+      // Parse incremental genres/languages/runtime/year/exclusions from follow-up
+      const delta = parseAskMeloraQuery(raw);
+      if (delta.includeGenres.length > 0) {
+        for (const g of delta.includeGenres) {
+          if (!cur.includeGenres.includes(g)) cur.includeGenres.push(g);
+          cur.excludeGenres = cur.excludeGenres.filter((x) => x !== g);
+        }
+        handledFollowUp = true;
+      }
+      if (delta.excludeGenres.length > 0) {
+        for (const g of delta.excludeGenres) {
+          if (!cur.excludeGenres.includes(g)) cur.excludeGenres.push(g);
+          cur.includeGenres = cur.includeGenres.filter((x) => x !== g);
+        }
+        handledFollowUp = true;
+      }
+      if (delta.languages.length > 0) {
+        cur.languages = delta.languages;
+        handledFollowUp = true;
+      }
+      if (delta.runtime.maxMin != null) {
+        cur.runtime.maxMin = delta.runtime.maxMin;
+        handledFollowUp = true;
+      }
+      if (delta.year.min != null || delta.year.max != null || delta.year.exact != null) {
+        cur.year = delta.year;
+        handledFollowUp = true;
+      }
+      if (delta.similarTo && !ordinalMatch) {
+        cur.similarTo = delta.similarTo;
+        handledFollowUp = true;
+      }
+      if (delta.unwatchedOnly) {
+        cur.unwatchedOnly = true;
+        handledFollowUp = true;
+      }
+      if (!handledFollowUp && delta.tokensRecognized.length > 0) {
+        Object.assign(cur, delta);
+      }
+
+      cur.rawQuery = raw;
+      conv.filterState = cur;
+    }
+
+    const exec = executeAskMelora(catalog, conv.filterState, userContext);
+    conv.lastResults = exec.results;
+    conv.turns.push({
+      role: 'user',
+      text: raw,
+      filterState: conv.filterState,
+      totalMatches: exec.totalMatches,
+    });
+
+    return {
+      ...exec,
+      turnCount: conv.turns.length,
+      history: [...conv.turns],
     };
   }
 
@@ -941,7 +1149,48 @@
   // 7. Household Profiles
   // =========================================================================
 
-  function hashPin(pin, salt = 'melora-household-v1') {
+  function getNodeCrypto() {
+    if (typeof require === 'function') {
+      try {
+        return require('node:crypto');
+      } catch {}
+    }
+    return null;
+  }
+
+  function randomBytesCompat(len) {
+    const buf = new Uint8Array(len);
+    if (typeof globalThis !== 'undefined' && globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
+      globalThis.crypto.getRandomValues(buf);
+      return buf;
+    }
+    const nc = getNodeCrypto();
+    if (nc && typeof nc.randomBytes === 'function') {
+      const rb = nc.randomBytes(len);
+      buf.set(rb);
+      return buf;
+    }
+    throw new Error('CSPRNG unavailable');
+  }
+
+  function bytesToHex(bytes) {
+    let out = '';
+    for (let i = 0; i < bytes.length; i++) {
+      out += bytes[i].toString(16).padStart(2, '0');
+    }
+    return out;
+  }
+
+  function constantTimeEqualStr(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) {
+      diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+    return diff === 0;
+  }
+
+  function legacyHashPin(pin, salt = 'melora-household-v1') {
     const str = `${salt}:${String(pin)}`;
     let h1 = 0x811c9dc5;
     let h2 = 0x9e3779b9;
@@ -953,6 +1202,55 @@
       h2 = Math.imul(h2, 0x85ebca6b);
     }
     return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+  }
+
+  function stretchedPinFallback(pin, saltHex) {
+    let state = `${saltHex}:${String(pin)}`;
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let round = 0; round < 10000; round++) {
+      const input = round === 0 ? state : `${saltHex}:${h1}:${h2}:${round}`;
+      for (let i = 0; i < input.length; i++) {
+        const c = input.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= c + i + round;
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+    }
+    return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+  }
+
+  function hashPin(pin, salt = null) {
+    const saltHex = salt ? String(salt) : bytesToHex(randomBytesCompat(16));
+    const nc = getNodeCrypto();
+    if (nc && typeof nc.scryptSync === 'function') {
+      const derived = nc.scryptSync(String(pin), saltHex, 32).toString('hex');
+      return `v2:${saltHex}:${derived}`;
+    }
+    return `v2b:${saltHex}:${stretchedPinFallback(pin, saltHex)}`;
+  }
+
+  function verifyPinHash(pin, storedHash) {
+    if (!storedHash || typeof storedHash !== 'string') return false;
+    if (storedHash.startsWith('v2:')) {
+      const parts = storedHash.split(':');
+      if (parts.length !== 3) return false;
+      const [, saltHex, expectedHex] = parts;
+      const nc = getNodeCrypto();
+      if (!nc || typeof nc.scryptSync !== 'function') return false;
+      const derived = nc.scryptSync(String(pin), saltHex, 32);
+      const expected = Buffer.from(expectedHex, 'hex');
+      if (derived.length !== expected.length) return false;
+      return nc.timingSafeEqual(derived, expected);
+    }
+    if (storedHash.startsWith('v2b:')) {
+      const parts = storedHash.split(':');
+      if (parts.length !== 3) return false;
+      return constantTimeEqualStr(stretchedPinFallback(pin, parts[1]), parts[2]);
+    }
+    // Backwards compatibility with legacy 16-char FNV hashes
+    return constantTimeEqualStr(legacyHashPin(pin), storedHash);
   }
 
   function getAgeRatingRank(rating) {
@@ -1032,7 +1330,7 @@
     function verifyPin(profileId, pin) {
       const p = profiles.get(String(profileId));
       if (!p || !p.pinHash) return false;
-      return p.pinHash === hashPin(pin);
+      return verifyPinHash(pin, p.pinHash);
     }
 
     function switchProfile(targetProfileId, pin) {
@@ -1209,11 +1507,15 @@
 
   function createPocketPairingCode(deviceInfo = {}, nowMs = Date.now(), ttlMs = 120000) {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let seed = Math.abs(Math.floor(nowMs)) ^ 0x5f3759df;
+    const maxValid = Math.floor(256 / alphabet.length) * alphabet.length;
     let code = '';
-    for (let i = 0; i < 6; i++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      code += alphabet[seed % alphabet.length];
+    while (code.length < 6) {
+      const bytes = randomBytesCompat(12);
+      for (let i = 0; i < bytes.length && code.length < 6; i++) {
+        if (bytes[i] < maxValid) {
+          code += alphabet[bytes[i] % alphabet.length];
+        }
+      }
     }
     return {
       code,
@@ -1319,6 +1621,200 @@
     return { accepted: true, reason: 'accepted', state: incoming };
   }
 
+  // =========================================================================
+  // 10. Unified Display Normalization & Deduplication
+  // =========================================================================
+
+  const PROVIDER_LEAK_WORDS = /\b(?:fmhy|plaviohd|hdhub|nuvibox|vegaplay|yastream|kydra|stremio|lemovie|hungrysturdy|arrowtv|cinezo|7movies|anicine|meowly|freedooom)\b/gi;
+
+  function stripProviderLeaksFromText(text) {
+    if (!text) return '';
+    return String(text)
+      .replace(/https?:\/\/\S+/gi, '')
+      .replace(PROVIDER_LEAK_WORDS, '')
+      .replace(/\[\s*\]/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function isSafeArtworkUrl(val) {
+    if (!val || typeof val !== 'string') return false;
+    const s = val.trim();
+    if (!s) return false;
+    if (/^art\//i.test(s)) return true;
+    if (/^https?:\/\/(?:images\.metahub\.space|live\.metahub\.space|image\.tmdb\.org|m\.media-amazon\.com)\//i.test(s)) {
+      return true;
+    }
+    return /\.(?:jpg|jpeg|png|webp|avif)(?:\?.*)?$/i.test(s) && !/(?:stream|m3u8|mp4|mkv|token=)/i.test(s);
+  }
+
+  function normalizeTitleForDisplay(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const genres = getGenres(raw);
+    const lang = getItemLanguage(raw);
+    const rawType = raw.type ? String(raw.type).toLowerCase() : '';
+    const isAnime = raw.mediaKind === 'anime'
+      || (rawType === 'series' && genres.some((g) => g.toLowerCase() === 'animation') && (lang.toLowerCase() === 'japanese' || Boolean(raw.isAnime)));
+    const type = rawType === 'series' ? 'series' : (isAnime && rawType !== 'movie' ? 'series' : 'movie');
+    const mediaKind = isAnime ? 'anime' : type;
+
+    const year = parseReleaseYear(raw);
+    const rtMin = parseRuntimeMinutes(raw);
+    const imdb = raw.imdb_id && /^tt\d+$/i.test(String(raw.imdb_id))
+      ? String(raw.imdb_id)
+      : (typeof raw.id === 'string' && /^tt\d+$/i.test(raw.id) ? raw.id : null);
+    const tmdb = raw.moviedb_id && /^[1-9]\d*$/.test(String(raw.moviedb_id))
+      ? Number(raw.moviedb_id)
+      : null;
+
+    const cleanName = stripProviderLeaksFromText(raw.name || raw.title || '') || 'Untitled';
+    const cleanDesc = stripProviderLeaksFromText(raw.description || raw.overview || '');
+    const edition = raw.edition ? String(raw.edition).trim() : (raw.cut ? String(raw.cut).trim() : null);
+
+    const sourceLabel = raw.source || raw.provider || raw.siteName || 'catalog';
+
+    return {
+      id: imdb || (tmdb ? `tmdb:${tmdb}` : String(raw.id || cleanName.toLowerCase().replace(/\s+/g, '-'))),
+      ...(imdb ? { imdb_id: imdb } : {}),
+      ...(tmdb ? { moviedb_id: tmdb } : {}),
+      name: cleanName,
+      type,
+      mediaKind,
+      ...(edition ? { edition } : {}),
+      lang,
+      genre: genres,
+      releaseInfo: year ? String(year) : (raw.releaseInfo ? String(raw.releaseInfo) : ''),
+      year,
+      runtime: rtMin ? `${rtMin} min` : '',
+      runtimeMinutes: rtMin,
+      imdbRating: raw.imdbRating != null ? String(raw.imdbRating) : (raw.rating != null ? String(raw.rating) : ''),
+      description: cleanDesc,
+      poster: isSafeArtworkUrl(raw.poster) ? String(raw.poster).trim() : '',
+      background: isSafeArtworkUrl(raw.background) ? String(raw.background).trim() : '',
+      director: getDirectors(raw),
+      provenance: {
+        sources: [String(sourceLabel)],
+        rawIds: [String(raw.id || raw.imdb_id || raw.moviedb_id || '')].filter(Boolean),
+      },
+    };
+  }
+
+  function metadataRichness(item) {
+    let score = 0;
+    if (item.description) score += 3;
+    if (item.poster) score += 2;
+    if (item.background) score += 1;
+    if (item.director && item.director.length) score += 2;
+    if (item.imdbRating) score += 1;
+    if (item.genre && item.genre.length) score += 1;
+    return score;
+  }
+
+  function deduplicateUnifiedCatalog(items) {
+    const list = Array.isArray(items) ? items : [];
+    const byKey = new Map();
+
+    for (const raw of list) {
+      const norm = normalizeTitleForDisplay(raw);
+      if (!norm) continue;
+
+      const edKey = norm.edition ? `:${norm.edition.toLowerCase()}` : '';
+      const yrKey = norm.year != null ? `:${norm.year}` : '';
+      let key;
+      if (norm.imdb_id) {
+        key = `${norm.type}:${norm.imdb_id}${edKey}`;
+      } else if (norm.moviedb_id) {
+        key = `${norm.type}:tmdb:${norm.moviedb_id}${edKey}`;
+      } else {
+        key = `${norm.type}:name:${norm.name.toLowerCase()}${yrKey}${edKey}`;
+      }
+
+      const existing = byKey.get(key);
+      if (!existing) {
+        byKey.set(key, norm);
+        continue;
+      }
+
+      // Never merge remakes (years differ by > 1) or different editions
+      if (existing.year != null && norm.year != null && Math.abs(existing.year - norm.year) > 1) {
+        byKey.set(`${key}:y${norm.year}`, norm);
+        continue;
+      }
+
+      const mergedSources = [...new Set([...existing.provenance.sources, ...norm.provenance.sources])];
+      const mergedRawIds = [...new Set([...existing.provenance.rawIds, ...norm.provenance.rawIds])];
+      const winner = metadataRichness(norm) > metadataRichness(existing) ? norm : existing;
+      const loser = winner === norm ? existing : norm;
+
+      byKey.set(key, {
+        ...loser,
+        ...winner,
+        description: winner.description || loser.description,
+        poster: winner.poster || loser.poster,
+        background: winner.background || loser.background,
+        genre: winner.genre.length >= loser.genre.length ? winner.genre : loser.genre,
+        director: winner.director.length >= loser.director.length ? winner.director : loser.director,
+        provenance: {
+          sources: mergedSources,
+          rawIds: mergedRawIds,
+        },
+      });
+    }
+
+    return [...byKey.values()];
+  }
+
+  // =========================================================================
+  // 11. 3D Render Quality Levels
+  // =========================================================================
+
+  const RENDER_QUALITY_LEVELS = Object.freeze({
+    HIGH: Object.freeze({
+      id: 'HIGH',
+      dprCap: 2,
+      enable3DCarousel: true,
+      enableBlur: true,
+      enableParallax: true,
+      maxParticles: 60,
+      shadowQuality: 'high',
+      targetFps: 60,
+    }),
+    BALANCED: Object.freeze({
+      id: 'BALANCED',
+      dprCap: 1.5,
+      enable3DCarousel: true,
+      enableBlur: true,
+      enableParallax: false,
+      maxParticles: 24,
+      shadowQuality: 'medium',
+      targetFps: 60,
+    }),
+    PERFORMANCE: Object.freeze({
+      id: 'PERFORMANCE',
+      dprCap: 1,
+      enable3DCarousel: false,
+      enableBlur: false,
+      enableParallax: false,
+      maxParticles: 0,
+      shadowQuality: 'none',
+      targetFps: 30,
+    }),
+  });
+
+  function detectDefaultRenderQuality(env = {}) {
+    if (!env || typeof env !== 'object') return 'BALANCED';
+    if (env.prefersReducedMotion || env.isLowPowerMode || env.saveData) {
+      return 'PERFORMANCE';
+    }
+    if ((env.deviceMemory && Number(env.deviceMemory) <= 2) || (env.hardwareConcurrency && Number(env.hardwareConcurrency) <= 2)) {
+      return 'PERFORMANCE';
+    }
+    if (env.isTv || env.isMobile || (env.deviceMemory && Number(env.deviceMemory) <= 4) || (env.hardwareConcurrency && Number(env.hardwareConcurrency) <= 4)) {
+      return 'BALANCED';
+    }
+    return 'HIGH';
+  }
+
   return {
     MELORA_DESIGN_TOKENS,
     resolveMotionTokens,
@@ -1328,6 +1824,8 @@
     refreshMoodPicks,
     parseAskMeloraQuery,
     executeAskMelora,
+    createAskMeloraConversation,
+    sendAskMeloraTurn,
     pickMysteryPremiere,
     createFilmJournal,
     createHouseholdStore,
@@ -1338,5 +1836,9 @@
     buildWatchHandoffPayload,
     validateWatchHandoffPayload,
     resolveWatchHandoffConflict,
+    normalizeTitleForDisplay,
+    deduplicateUnifiedCatalog,
+    RENDER_QUALITY_LEVELS,
+    detectDefaultRenderQuality,
   };
 });

@@ -5,6 +5,7 @@
 
   const STORAGE = {
     reducedMotion: 'meloraReducedMotion',
+    renderQuality: 'meloraRenderQuality',
     hiddenRails: 'meloraHiddenRails',
     reducedItems: 'meloraReducedItems',
     subtitles: 'meloraSubtitlePrefs',
@@ -26,6 +27,15 @@
     try { localStorage.setItem(key, JSON.stringify(val)) } catch {}
   }
 
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+  }
+
   function isReducedMotion() {
     const pref = localStorage.getItem(STORAGE.reducedMotion)
     if (pref === '1') return true
@@ -33,12 +43,26 @@
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }
 
+  function getRenderQuality() {
+    const stored = localStorage.getItem(STORAGE.renderQuality)
+    if (stored && Core.RENDER_QUALITY_LEVELS[stored]) return stored
+    return Core.detectDefaultRenderQuality({
+      prefersReducedMotion: isReducedMotion(),
+      deviceMemory: navigator.deviceMemory,
+      hardwareConcurrency: navigator.hardwareConcurrency
+    })
+  }
+
   function applyMotionTokens() {
     const reduced = isReducedMotion()
-    document.documentElement.classList.toggle('melora-reduced-motion', reduced)
+    const quality = getRenderQuality()
+    const root = document.documentElement
+    root.classList.toggle('melora-reduced-motion', reduced)
+    root.classList.remove('melora-quality-high', 'melora-quality-balanced', 'melora-quality-performance')
+    root.classList.add('melora-quality-' + quality.toLowerCase())
     const tokens = Core.resolveMotionTokens(reduced)
-    document.documentElement.style.setProperty('--melora-dur-fast', tokens.fastMs + 'ms')
-    document.documentElement.style.setProperty('--melora-dur-base', tokens.normalMs + 'ms')
+    root.style.setProperty('--melora-dur-fast', tokens.fastMs + 'ms')
+    root.style.setProperty('--melora-dur-base', tokens.normalMs + 'ms')
   }
 
   // ---- Household Profiles ----
@@ -50,39 +74,64 @@
     if (!householdStore.listProfiles().length) {
       householdStore.createProfile({ name: 'Adult', isChild: false })
       householdStore.createProfile({ name: 'Kids', isChild: true, maxAgeRating: 'PG' })
-      writeJson(STORAGE.household, householdStore.exportState ? householdStore.exportState() : readJson(STORAGE.household, {}))
+      persistHousehold()
     }
     return householdStore
   }
 
   function persistHousehold() {
     const st = getHouseholdStore()
-    const profiles = st.listProfiles()
-    const active = st.getActiveProfile()
-    writeJson(STORAGE.household, { profiles, activeProfileId: active ? active.id : null })
+    writeJson(STORAGE.household, {
+      profiles: st.listProfiles(),
+      activeProfileId: st.getActiveProfile()?.id || null
+    })
+  }
+
+  // ---- Live Multi-Provider Unified Catalog Pool ----
+  let livePoolCache = []
+  let livePoolFetchedAt = 0
+  let livePoolPromise = null
+
+  async function ensureLiveCatalogPool() {
+    const now = Date.now()
+    if (livePoolCache.length && now - livePoolFetchedAt < 300000) return livePoolCache
+    if (livePoolPromise) return livePoolPromise
+    livePoolPromise = fetch('/catalog/pool')
+      .then(r => (r.ok ? r.json() : []))
+      .then(data => {
+        if (Array.isArray(data)) {
+          livePoolCache = data
+          livePoolFetchedAt = Date.now()
+        }
+        return livePoolCache
+      })
+      .catch(() => livePoolCache)
+      .finally(() => { livePoolPromise = null })
+    return livePoolPromise
   }
 
   function getFilteredCatalog() {
     const api = window.MeloraDesktop
     if (!api) return []
-    const pool = api.getCatalogPool()
+    const basePool = api.getCatalogPool() || []
+    const shows = api.getStarterShows?.() || []
+    const anime = api.getStarterAnime?.() || []
+    const recRails = (api.getRecFeed?.()?.rails || []).flatMap(r => Array.isArray(r?.items) ? r.items : [])
+    const combined = [...basePool, ...shows, ...anime, ...recRails, ...livePoolCache]
+    const unified = Core.deduplicateUnifiedCatalog(combined).map(Core.normalizeTitleForDisplay)
     const active = getHouseholdStore().getActiveProfile()
     const hiddenItems = new Set(readJson(STORAGE.reducedItems, []))
-    const profileFiltered = active ? Core.filterCatalogForProfile(pool, active) : pool
+    const profileFiltered = active ? Core.filterCatalogForProfile(unified, active) : unified
     return profileFiltered.filter(m => !hiddenItems.has(api.canonicalId(m)))
   }
 
   // ---- Film Journal ----
   let journalInstance = null
   function getJournal() {
-    if (!journalInstance) {
-      journalInstance = Core.createFilmJournal(readJson(STORAGE.journal, []))
-    }
+    if (!journalInstance) journalInstance = Core.createFilmJournal(readJson(STORAGE.journal, []))
     return journalInstance
   }
-  function persistJournal() {
-    writeJson(STORAGE.journal, getJournal().list())
-  }
+  function persistJournal() { writeJson(STORAGE.journal, getJournal().list()) }
 
   // ---- Saved Watch Queue ----
   function getQueue() { return readJson(STORAGE.queue, []) }
@@ -93,11 +142,12 @@
   }
   function toggleQueue(m) {
     const api = window.MeloraDesktop
-    const id = api.canonicalId(m)
+    const clean = Core.normalizeTitleForDisplay(m)
+    const id = api.canonicalId(clean)
     const q = getQueue()
     const idx = q.findIndex(x => api.canonicalId(x) === id)
     if (idx >= 0) q.splice(idx, 1)
-    else q.push({ id: m.id, imdb_id: m.imdb_id, moviedb_id: m.moviedb_id, type: m.type, name: m.name, releaseInfo: m.releaseInfo, poster: m.poster, background: m.background, lang: m.lang })
+    else q.push({ id: clean.id, imdb_id: clean.imdb_id, moviedb_id: clean.moviedb_id, type: clean.type, name: clean.name, releaseInfo: clean.releaseInfo, poster: clean.poster, background: clean.background, lang: clean.lang })
     setQueue(q)
     return idx < 0
   }
@@ -125,7 +175,7 @@
     if (!api.getDetail().hidden || api.getOpenedSheet() || activeModal) return
     stopCinemaPreview()
     previewTarget = btn
-    const m = btn.movie
+    const m = Core.normalizeTitleForDisplay(btn.movie)
     const box = document.createElement('div')
     box.className = 'melora-cinema-preview'
     box.setAttribute('role', 'dialog')
@@ -177,10 +227,7 @@
 
     const queueBtn = document.createElement('button')
     queueBtn.textContent = inQueue(m) ? 'In Queue' : '+ Queue'
-    queueBtn.onclick = () => {
-      const added = toggleQueue(m)
-      queueBtn.textContent = added ? 'In Queue' : '+ Queue'
-    }
+    queueBtn.onclick = () => { queueBtn.textContent = toggleQueue(m) ? 'In Queue' : '+ Queue' }
 
     actions.append(playBtn, infoBtn, queueBtn)
     body.append(title, meta, desc, actions)
@@ -193,7 +240,6 @@
     const top = r.top > 340 ? r.top - 328 : Math.min(r.bottom + 10, window.innerHeight - 340)
     box.style.left = Math.round(left) + 'px'
     box.style.top = Math.round(Math.max(16, top)) + 'px'
-
     box.addEventListener('mouseleave', () => stopCinemaPreview())
   }
 
@@ -315,8 +361,7 @@
     if (!api || !section) return
     const strip = section.querySelector('.strip')
     if (!strip) return
-    const posters = [...strip.querySelectorAll('.poster')]
-    for (const p of posters) {
+    for (const p of [...strip.querySelectorAll('.poster')]) {
       if (p.parentElement?.classList.contains('melora-cw-wrap')) continue
       const wrap = document.createElement('div')
       wrap.className = 'melora-cw-wrap'
@@ -336,11 +381,80 @@
     }
   }
 
-  // ---- Home Sections: Quick Bar, Editorial Collections, Personalized Discovery Controls ----
+  // ---- 3D Perspective Poster Carousel ----
+  function build3DCarouselSection(items) {
+    const api = window.MeloraDesktop
+    const list = items.slice(0, 12)
+    if (!list.length) return null
+    let centerIdx = Math.min(2, Math.floor(list.length / 2))
+
+    const sec = document.createElement('section')
+    sec.className = 'melora-3d-section'
+    const head = document.createElement('div')
+    head.className = 'melora-3d-head'
+    const h2 = document.createElement('h2')
+    h2.textContent = 'Featured Cinema Carousel'
+    const ctrls = document.createElement('div')
+    ctrls.className = 'row'
+    const prevB = api.button(ctrls, '‹', () => shift(-1))
+    prevB.className = 'melora-stage-btn'
+    prevB.setAttribute('aria-label', 'Previous 3D poster')
+    const nextB = api.button(ctrls, '›', () => shift(1))
+    nextB.className = 'melora-stage-btn'
+    nextB.setAttribute('aria-label', 'Next 3D poster')
+    head.append(h2, ctrls)
+
+    const stage = document.createElement('div')
+    stage.className = 'melora-3d-carousel'
+    stage.setAttribute('role', 'region')
+    stage.setAttribute('aria-label', '3D Featured Carousel')
+
+    function render() {
+      stage.replaceChildren()
+      const start = Math.max(0, centerIdx - 2)
+      const end = Math.min(list.length, start + 5)
+      for (let i = start; i < end; i++) {
+        const m = list[i]
+        const diff = i - centerIdx
+        const card = document.createElement('button')
+        card.className = 'melora-3d-card ' + (diff === 0 ? 'is-center' : diff === -1 ? 'is-left' : diff === 1 ? 'is-right' : 'is-far')
+        card.setAttribute('aria-label', m.name)
+        const img = document.createElement('img')
+        img.src = m.poster || m.background || ''
+        img.alt = m.name || ''
+        const cap = document.createElement('div')
+        cap.className = 'm3d-cap'
+        cap.textContent = m.name || ''
+        card.append(img, cap)
+        card.onclick = () => {
+          if (i !== centerIdx) { centerIdx = i; render() }
+          else api.openMovie(m, false)
+        }
+        stage.appendChild(card)
+      }
+    }
+
+    function shift(delta) {
+      centerIdx = (centerIdx + delta + list.length) % list.length
+      render()
+    }
+
+    stage.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); shift(-1) }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); shift(1) }
+    })
+
+    render()
+    sec.append(head, stage)
+    return sec
+  }
+
+  // ---- Home Sections ----
   function injectHomeSections(main) {
     const api = window.MeloraDesktop
     if (!api || !main || api.getTab() !== 'Home') return
     if (main.querySelector('.melora-quick-bar')) return
+    ensureLiveCatalogPool()
 
     const hero = main.querySelector('.hero')
     const bar = document.createElement('div')
@@ -364,8 +478,12 @@
     if (hero) hero.after(bar)
     else main.prepend(bar)
 
+    const catalog = getFilteredCatalog()
+    const carousel3d = build3DCarouselSection(catalog)
+    if (carousel3d) bar.after(carousel3d)
+
     // Editorial Collections
-    const collections = Core.buildEditorialCollections(getFilteredCatalog())
+    const collections = Core.buildEditorialCollections(catalog)
     if (collections.length) {
       const sec = document.createElement('section')
       sec.className = 'melora-collections-sec'
@@ -384,11 +502,11 @@
         grid.appendChild(card)
       }
       sec.appendChild(grid)
-      const anchor = main.querySelector('.next-eps') || main.querySelector('.watching') || bar
+      const anchor = main.querySelector('.next-eps') || main.querySelector('.watching') || carousel3d || bar
       anchor.after(sec)
     }
 
-    // Personalized Discovery: Hide / Reduce similar on recommendation rails
+    // Personalized Discovery: Hide / Reduce similar
     const hiddenRails = new Set(readJson(STORAGE.hiddenRails, []))
     for (const sec of main.querySelectorAll('section[data-rail-id]')) {
       const rid = sec.dataset.railId
@@ -422,7 +540,7 @@
     p.appendChild(sub)
     const backRow = document.createElement('div')
     backRow.className = 'row'
-    api.button(backRow, 'Back to Home', () => api.selectTab('Home'))
+    api.button(backRow, 'Back to Collections', () => api.selectTab('Collections'))
     p.appendChild(backRow)
     const grid = document.createElement('div')
     grid.className = 'grid'
@@ -430,38 +548,82 @@
     col.items.forEach(m => api.poster(grid, m, m.releaseInfo || ''))
   }
 
-  // ---- Phase 4 Tabs: Mood Cinema, Ask MELORA, Mystery Premiere, Film Journal ----
+  // ---- Tab Router ----
   function handleTab(name, p) {
     const api = window.MeloraDesktop
     const catalog = getFilteredCatalog()
-    if (name === 'Moods') {
-      renderMoodCinema(p, catalog)
+    if (name === 'Movies') {
+      renderFilteredGrid(p, catalog.filter(m => m.mediaKind === 'movie' || m.type === 'movie'), 'Movies')
       return true
     }
-    if (name === 'Ask MELORA') {
-      renderAskMelora(p, catalog)
+    if (name === 'Series') {
+      renderFilteredGrid(p, catalog.filter(m => m.type === 'series' && m.mediaKind !== 'anime'), 'Series')
       return true
     }
-    if (name === 'Mystery') {
-      renderMysteryPremiere(p, catalog)
+    if (name === 'Anime') {
+      renderFilteredGrid(p, catalog.filter(m => m.mediaKind === 'anime' || (m.genres || []).some(g => /animation|anime/i.test(g))), 'Anime')
       return true
     }
-    if (name === 'Journal') {
-      renderFilmJournalPage(p, catalog)
+    if (name === 'Collections') {
+      const cols = Core.buildEditorialCollections(catalog)
+      const grid = document.createElement('div')
+      grid.className = 'melora-collections-grid'
+      grid.style.margin = '12px 0'
+      for (const col of cols) {
+        const card = document.createElement('button')
+        card.className = 'melora-collection-card'
+        card.innerHTML = `<span class="mc-eyebrow">${col.items.length} Titles</span><span class="mc-title"></span><span class="mc-sub"></span>`
+        card.querySelector('.mc-title').textContent = col.title
+        card.querySelector('.mc-sub').textContent = col.subtitle || ''
+        card.onclick = () => openCollectionDetail(col)
+        grid.appendChild(card)
+      }
+      p.appendChild(grid)
       return true
     }
+    if (name === 'Continue Watching') {
+      const items = api.buildContinueItems?.() || []
+      const grid = document.createElement('div')
+      grid.className = 'grid'
+      if (!items.length) {
+        const empty = document.createElement('p')
+        empty.textContent = 'Nothing in Continue Watching yet.'
+        p.appendChild(empty)
+      } else {
+        items.forEach(({ movie, badge, frac }) => api.poster(grid, movie, badge, frac))
+        p.appendChild(grid)
+      }
+      return true
+    }
+    if (name === 'Moods') { renderMoodCinema(p, catalog); return true }
+    if (name === 'Ask MELORA') { renderAskMelora(p, catalog); return true }
+    if (name === 'Mystery') { renderMysteryPremiere(p, catalog); return true }
+    if (name === 'Journal') { renderFilmJournalPage(p); return true }
     return false
   }
 
-  function renderMoodCinema(p, catalog) {
+  function renderFilteredGrid(p, items) {
+    const api = window.MeloraDesktop
+    ensureLiveCatalogPool().then(() => {
+      if (!p.isConnected) return
+      const grid = p.querySelector('.grid') || document.createElement('div')
+      grid.className = 'grid'
+      grid.replaceChildren()
+      items.slice(0, 60).forEach(m => api.poster(grid, m, m.releaseInfo || ''))
+      if (!grid.parentElement) p.appendChild(grid)
+    })
+  }
+
+  // ---- Mood Cinema (Contract Fixed) ----
+  function renderMoodCinema(p, initialCatalog) {
     const api = window.MeloraDesktop
     let activeMood = Core.MOOD_DEFINITIONS[0].id
-    const filters = { maxRuntimeMinutes: null, language: '', type: '' }
+    const filters = { maxRuntimeMin: null, languages: [], type: '' }
     let previousIds = []
 
     const panel = document.createElement('div')
     panel.className = 'melora-panel'
-    panel.innerHTML = '<h2>Mood Cinema</h2><p>Pick a mood and optional constraints. Every pick explains why it fits.</p>'
+    panel.innerHTML = '<h2>Mood Cinema</h2><p>Pick a mood and optional constraints. Searches your live unified catalogue.</p>'
     const moodRow = document.createElement('div')
     moodRow.className = 'melora-chip-row'
     const filterRow = document.createElement('div')
@@ -474,32 +636,34 @@
     grid.className = 'grid'
 
     function paint(refresh = false) {
+      const catalog = getFilteredCatalog()
       for (const b of moodRow.children) b.classList.toggle('active', b.dataset.mood === activeMood)
       const res = refresh
         ? Core.refreshMoodPicks(catalog, activeMood, filters, previousIds, { limit: 12 })
         : Core.recommendByMood(catalog, activeMood, filters, { limit: 12 })
-      previousIds = res.items.map(x => Core.getItemId ? Core.getItemId(x) : api.canonicalId(x))
+      const picks = res.picks || []
+      previousIds = picks.map(x => api.canonicalId(x))
       grid.replaceChildren()
       hintsEl.replaceChildren()
-      if (!res.items.length) {
+      if (!picks.length) {
         const msg = document.createElement('p')
         msg.textContent = 'No exact matches with current filters.'
         hintsEl.appendChild(msg)
         for (const h of res.relaxHints || []) {
           const hb = document.createElement('button')
           hb.className = 'melora-chip'
-          hb.textContent = h.label || ('Relax ' + h.key)
+          hb.textContent = h.label || ('Relax ' + h.filterKey)
           hb.onclick = () => {
-            if (h.key === 'maxRuntimeMinutes') filters.maxRuntimeMinutes = null
-            if (h.key === 'language') filters.language = ''
-            if (h.key === 'type') filters.type = ''
+            if (h.filterKey === 'maxRuntimeMin') filters.maxRuntimeMin = null
+            if (h.filterKey === 'languages') filters.languages = []
+            if (h.filterKey === 'type') filters.type = ''
             paint(false)
           }
           hintsEl.appendChild(hb)
         }
         return
       }
-      res.items.forEach(item => {
+      picks.forEach(item => {
         const badge = item.matchScore ? `${Math.round(item.matchScore)}% match` : ''
         const btn = api.poster(grid, item, badge)
         if (item.reasons?.length) btn.title = item.reasons.join(' · ')
@@ -519,8 +683,8 @@
     rtBtn.className = 'melora-chip'
     rtBtn.textContent = 'Under 100m'
     rtBtn.onclick = () => {
-      filters.maxRuntimeMinutes = filters.maxRuntimeMinutes ? null : 100
-      rtBtn.classList.toggle('active', !!filters.maxRuntimeMinutes)
+      filters.maxRuntimeMin = filters.maxRuntimeMin ? null : 100
+      rtBtn.classList.toggle('active', !!filters.maxRuntimeMin)
       paint(false)
     }
     const refreshBtn = api.button(actionsRow, 'Refresh picks', () => paint(true))
@@ -528,81 +692,138 @@
     filterRow.appendChild(rtBtn)
     panel.append(moodRow, filterRow, actionsRow, hintsEl)
     p.append(panel, grid)
+    ensureLiveCatalogPool().then(() => { if (p.isConnected) paint(false) })
     paint(false)
   }
 
-  function renderAskMelora(p, catalog) {
+  // ---- Multi-Turn Ask MELORA (Contract Fixed + Upgraded) ----
+  function renderAskMelora(p) {
     const api = window.MeloraDesktop
+    let conv = Core.createAskMeloraConversation()
+    let lastQuery = ''
+
     const panel = document.createElement('div')
     panel.className = 'melora-panel'
-    panel.innerHTML = '<h2>Ask MELORA</h2><p>Describe what you want in plain English (e.g. "short Hindi thriller under 100 minutes from 2010s"). Edit parsed chips anytime.</p>'
+    panel.innerHTML = '<h2>Ask MELORA <span class="melora-ask-badge">Local Deterministic Engine</span></h2><p>Ask naturally across movies, series & anime, then refine with follow-ups like "make it shorter", "something newer", or "different language".</p>'
+
+    const suggestions = document.createElement('div')
+    suggestions.className = 'melora-chip-row'
+    for (const promptText of ['90-min thriller', 'mind-bending sci-fi', 'anime under 25m', 'Hindi with English subtitles', 'make it shorter', 'something newer']) {
+      const sb = document.createElement('button')
+      sb.className = 'melora-chip'
+      sb.textContent = promptText
+      sb.onclick = () => { input.value = promptText; submitTurn(promptText) }
+      suggestions.appendChild(sb)
+    }
+
     const input = document.createElement('input')
     input.className = 'melora-input'
     input.type = 'search'
     input.placeholder = 'e.g., mind-bending sci-fi under 2 hours unwatched'
+
+    const ctrlRow = document.createElement('div')
+    ctrlRow.className = 'row'
+    ctrlRow.style.marginTop = '10px'
+    const goBtn = api.button(ctrlRow, 'Ask MELORA', () => submitTurn(input.value))
+    goBtn.classList.add('melora-pill-btn', 'active')
+    const newBtn = api.button(ctrlRow, 'New Conversation', () => {
+      conv = Core.createAskMeloraConversation()
+      turnsEl.replaceChildren()
+      chipsRow.replaceChildren()
+      grid.replaceChildren()
+      status.textContent = 'Started a fresh conversation.'
+    })
+    newBtn.classList.add('melora-pill-btn')
+    const retryBtn = api.button(ctrlRow, 'Retry', () => { if (lastQuery) submitTurn(lastQuery) })
+    retryBtn.classList.add('melora-pill-btn')
+    const copyBtn = api.button(ctrlRow, 'Copy Summary', () => {
+      const txt = conv.lastResults.slice(0, 5).map(r => r.name).join(', ')
+      if (txt && navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {})
+    })
+    copyBtn.classList.add('melora-pill-btn')
+
+    const turnsEl = document.createElement('div')
+    turnsEl.className = 'melora-ask-turns'
     const chipsRow = document.createElement('div')
     chipsRow.className = 'melora-chip-row'
     const status = document.createElement('p')
     const grid = document.createElement('div')
     grid.className = 'grid'
 
-    let currentState = Core.parseAskMeloraQuery('')
-
-    function runQuery(stateToRun) {
-      const watchedIds = Object.keys(api.getProgress())
-      const res = Core.executeAskMelora(catalog, stateToRun, { watchedIds })
-      currentState = res.filterState
-      renderChips()
-      grid.replaceChildren()
-      status.textContent = `${res.items.length} results`
-      res.items.slice(0, 24).forEach(m => api.poster(grid, m, m.releaseInfo || ''))
-    }
-
     function renderChips() {
       chipsRow.replaceChildren()
+      const st = conv.filterState
+      if (!st) return
       const addChip = (labelText, onRemove) => {
         const c = document.createElement('button')
         c.className = 'melora-chip active'
         c.textContent = labelText + ' ×'
-        c.onclick = () => { onRemove(); runQuery(currentState) }
+        c.onclick = () => { onRemove(); rerunState() }
         chipsRow.appendChild(c)
       }
-      for (const lang of currentState.languages || []) addChip('Lang: ' + lang, () => { currentState.languages = currentState.languages.filter(x => x !== lang) })
-      for (const g of currentState.includeGenres || []) addChip('Genre: ' + g, () => { currentState.includeGenres = currentState.includeGenres.filter(x => x !== g) })
-      if (currentState.maxRuntimeMinutes) addChip('≤ ' + currentState.maxRuntimeMinutes + 'm', () => { currentState.maxRuntimeMinutes = null })
-      if (currentState.yearRange) addChip(`${currentState.yearRange.min}-${currentState.yearRange.max}`, () => { currentState.yearRange = null })
-      if (currentState.unwatchedOnly) addChip('Unwatched only', () => { currentState.unwatchedOnly = false })
+      for (const lang of st.languages || []) addChip('Lang: ' + lang, () => { st.languages = st.languages.filter(x => x !== lang) })
+      for (const g of st.includeGenres || []) addChip('Genre: ' + g, () => { st.includeGenres = st.includeGenres.filter(x => x !== g) })
+      if (st.runtime?.maxMin) addChip('≤ ' + st.runtime.maxMin + 'm', () => { st.runtime.maxMin = null })
+      if (st.year?.exact) addChip('Year: ' + st.year.exact, () => { st.year.exact = null })
+      else if (st.year?.min || st.year?.max) addChip(`${st.year.min || ''}-${st.year.max || ''}`, () => { st.year = { exact: null, min: null, max: null } })
+      if (st.unwatchedOnly) addChip('Unwatched only', () => { st.unwatchedOnly = false })
     }
 
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        currentState = Core.parseAskMeloraQuery(input.value)
-        runQuery(currentState)
-      }
-    })
-    const goBtn = api.button(panel, 'Ask MELORA', () => {
-      currentState = Core.parseAskMeloraQuery(input.value)
-      runQuery(currentState)
-    })
-    goBtn.classList.add('melora-pill-btn')
-    goBtn.style.marginTop = '10px'
+    function paintResults(res) {
+      renderChips()
+      grid.replaceChildren()
+      const list = res.results || []
+      status.textContent = `${list.length} grounded matches (${res.totalMatches || list.length} total)`
+      list.slice(0, 24).forEach(m => {
+        const badge = m.matchReason || m.releaseInfo || ''
+        api.poster(grid, m, badge)
+      })
+    }
 
-    panel.append(input, goBtn, chipsRow, status)
+    function rerunState() {
+      const watchedIds = Object.keys(api.getProgress())
+      const res = Core.executeAskMelora(getFilteredCatalog(), conv.filterState, { watchedIds })
+      conv.filterState = res.filterState
+      conv.lastResults = res.results || []
+      paintResults(res)
+    }
+
+    function submitTurn(qText) {
+      const text = String(qText || '').trim()
+      if (!text) return
+      lastQuery = text
+      const watchedIds = Object.keys(api.getProgress())
+      const res = Core.sendAskMeloraTurn(conv, text, getFilteredCatalog(), { watchedIds })
+      const turn = document.createElement('div')
+      turn.className = 'melora-ask-turn'
+      turn.innerHTML = `<strong>You:</strong> ${escapeHtml(text)} — <span>${Number((res.results || []).length) || 0} matches</span>`
+      turnsEl.appendChild(turn)
+      turnsEl.scrollTop = turnsEl.scrollHeight
+      input.value = ''
+      paintResults(res)
+    }
+
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') submitTurn(input.value) })
+    panel.append(suggestions, input, ctrlRow, turnsEl, chipsRow, status)
     p.append(panel, grid)
+    ensureLiveCatalogPool()
     input.focus({ preventScroll: true })
   }
 
-  function renderMysteryPremiere(p, catalog) {
+  // ---- Mystery Premiere (Contract Fixed) ----
+  function renderMysteryPremiere(p) {
     const api = window.MeloraDesktop
     const host = document.createElement('div')
     p.appendChild(host)
 
     function pick(revealedNow = false) {
       host.replaceChildren()
+      const catalog = getFilteredCatalog()
       const watchedIds = Object.keys(api.getProgress())
       const dismissedIds = readJson(STORAGE.reducedItems, [])
-      const item = Core.pickMysteryPremiere(catalog, { watchedIds, dismissedIds, seed: Date.now() })
-      if (!item) {
+      const res = Core.pickMysteryPremiere(catalog, { watchedIds, dismissedIds, seed: Date.now() })
+      const item = res?.item
+      if (!item || res.exhausted) {
         const empty = document.createElement('p')
         empty.textContent = 'No eligible titles found for Mystery Premiere.'
         host.appendChild(empty)
@@ -611,7 +832,7 @@
       if (!revealedNow && !isReducedMotion()) {
         const curtain = document.createElement('div')
         curtain.className = 'melora-mystery-curtain'
-        curtain.innerHTML = '<h2>Your Mystery Premiere is Ready</h2><p>A curated surprise from your catalog, chosen without spoilers.</p>'
+        curtain.innerHTML = '<h2>Your Mystery Premiere is Ready</h2><p>A curated surprise from your unified catalogue, chosen without spoilers.</p>'
         const revBtn = api.button(curtain, 'Reveal Premiere', () => pick(true))
         revBtn.classList.add('melora-pill-btn', 'active')
         const skipBtn = api.button(curtain, 'Skip & Play Now', () => api.openMovie(item, true))
@@ -619,20 +840,22 @@
         host.appendChild(curtain)
         return
       }
+      const clean = Core.normalizeTitleForDisplay(item)
       const card = document.createElement('div')
       card.className = 'melora-panel'
-      card.innerHTML = `<h2>${item.name}</h2><p>${[item.releaseInfo, item.lang, item.imdbRating ? 'IMDb ' + item.imdbRating : ''].filter(Boolean).join(' · ')}</p><p>${item.description || ''}</p>`
+      card.innerHTML = `<h2>${escapeHtml(clean.name)}</h2><p>${escapeHtml([clean.releaseInfo, clean.lang, clean.imdbRating ? 'IMDb ' + clean.imdbRating : ''].filter(Boolean).join(' · '))}</p><p>${escapeHtml(clean.description || '')}</p>`
       const row = document.createElement('div')
       row.className = 'row'
-      const playB = api.button(row, 'Play', () => api.openMovie(item, true))
+      const playB = api.button(row, 'Play', () => api.openMovie(clean, true))
       playB.classList.add('melora-pill-btn', 'active')
-      const detB = api.button(row, 'Details', () => api.openMovie(item, false))
+      const detB = api.button(row, 'Details', () => api.openMovie(clean, false))
       detB.classList.add('melora-pill-btn')
       const againB = api.button(row, 'Pick Another', () => pick(false))
       againB.classList.add('melora-pill-btn')
       card.appendChild(row)
       host.appendChild(card)
     }
+    ensureLiveCatalogPool().then(() => { if (p.isConnected) pick(false) })
     pick(false)
   }
 
@@ -659,13 +882,13 @@
     const entries = getJournal().list()
     if (!entries.length) {
       const empty = document.createElement('p')
-      empty.textContent = 'No journal entries yet. Open any movie or show and click "Journal" to log your thoughts.'
+      empty.textContent = 'No journal entries yet. Open any movie or show and click "Film Journal" to log your thoughts.'
       panel.appendChild(empty)
     } else {
       for (const e of entries) {
         const c = document.createElement('div')
         c.className = 'melora-card'
-        c.innerHTML = `<h3>${e.title || e.titleId} · ${e.rating || '-'}/10</h3><p>${e.notes || ''}</p>`
+        c.innerHTML = `<h3>${escapeHtml(e.title || e.titleId)} · ${escapeHtml(e.rating || '-')}/10</h3><p>${escapeHtml(e.notes || '')}</p>`
         const del = api.button(c, 'Delete', () => {
           getJournal().remove(e.id)
           persistJournal()
@@ -678,20 +901,20 @@
     p.append(panel, listHost)
   }
 
-  // ---- Detail Enhancements (Queue, Journal, Recap, Credits, Subtitle Studio, Playback Health, Night Mode, Handoff) ----
+  // ---- Detail Enhancements ----
   function enhanceDetail(detail, m, ctx) {
     const api = window.MeloraDesktop
     if (!api || !detail) return
+    const clean = Core.normalizeTitleForDisplay(m)
     const bar = document.createElement('div')
     bar.className = 'melora-detail-tools'
 
-    const qBtn = api.button(bar, inQueue(m) ? 'In Watch Queue' : '+ Watch Queue', () => {
-      const added = toggleQueue(m)
-      qBtn.textContent = added ? 'In Watch Queue' : '+ Watch Queue'
+    const qBtn = api.button(bar, inQueue(clean) ? 'In Watch Queue' : '+ Watch Queue', () => {
+      qBtn.textContent = toggleQueue(clean) ? 'In Watch Queue' : '+ Watch Queue'
     })
     qBtn.className = 'melora-pill-btn'
 
-    const jBtn = api.button(bar, 'Film Journal', () => openJournalEntryModal(m))
+    const jBtn = api.button(bar, 'Film Journal', () => openJournalEntryModal(clean))
     jBtn.className = 'melora-pill-btn'
 
     const subBtn = api.button(bar, 'Subtitle Studio', () => openSubtitleStudioModal())
@@ -703,7 +926,7 @@
     const nightBtn = api.button(bar, 'Cinema Night Mode', () => openCinemaNightMode(() => ctx.start()))
     nightBtn.className = 'melora-pill-btn'
 
-    const handoffBtn = api.button(bar, 'Watch Handoff', () => openWatchHandoffModal(m, ctx.currentProgressKey()))
+    const handoffBtn = api.button(bar, 'Watch Handoff', () => openWatchHandoffModal(clean, ctx.currentProgressKey()))
     handoffBtn.className = 'melora-pill-btn'
 
     ctx.row.after(bar)
@@ -711,18 +934,16 @@
     const cards = document.createElement('div')
     cards.className = 'melora-detail-cards'
 
-    // Spoiler-Free Recap
     const recap = document.createElement('div')
     recap.className = 'melora-card'
-    const genres = Array.isArray(m.genre) ? m.genre : (Array.isArray(m.genres) ? m.genres : [])
-    recap.innerHTML = `<h3>Spoiler-Free Recap</h3><p>${m.type === 'series' ? 'Series context: ' : 'Feature context: '}Released ${m.releaseInfo || 'recently'} in ${ctx.getOrigLang() || m.lang || 'Original language'}${genres.length ? ' · ' + genres.slice(0, 3).join(', ') : ''}. Safe overview with zero plot spoilers.</p>`
+    const genres = Array.isArray(clean.genres) ? clean.genres : []
+    recap.innerHTML = `<h3>Spoiler-Free Recap</h3><p>${clean.type === 'series' ? 'Series context: ' : 'Feature context: '}Released ${escapeHtml(clean.releaseInfo || 'recently')} in ${escapeHtml(ctx.getOrigLang() || clean.lang || 'Original language')}${genres.length ? ' · ' + escapeHtml(genres.slice(0, 3).join(', ')) : ''}. Safe overview with zero plot spoilers.</p>`
 
-    // Credits Companion
     const credits = document.createElement('div')
     credits.className = 'melora-card'
-    const dirs = Array.isArray(m.director) ? m.director : (m.director ? [m.director] : [])
-    const cast = Array.isArray(m.cast) ? m.cast : []
-    credits.innerHTML = `<h3>Credits Companion</h3><p><strong>Director:</strong> ${dirs.length ? dirs.join(', ') : 'Listed in metadata'}<br><strong>Cast:</strong> ${cast.length ? cast.slice(0, 4).join(', ') : 'Full cast in Cinemeta'}<br><strong>IDs:</strong> ${api.getImdb(m) || api.canonicalId(m)}</p>`
+    const dirs = Array.isArray(clean.director) ? clean.director : (clean.director ? [clean.director] : [])
+    const cast = Array.isArray(clean.cast) ? clean.cast : []
+    credits.innerHTML = `<h3>Credits Companion</h3><p><strong>Director:</strong> ${dirs.length ? escapeHtml(dirs.join(', ')) : 'Listed in metadata'}<br><strong>Cast:</strong> ${cast.length ? escapeHtml(cast.slice(0, 4).join(', ')) : 'Full cast in Cinemeta'}<br><strong>ID:</strong> ${escapeHtml(api.getImdb(clean) || api.canonicalId(clean))}</p>`
 
     cards.append(recap, credits)
     bar.after(cards)
@@ -764,10 +985,10 @@
       const form = document.createElement('div')
       form.className = 'melora-form-grid'
       form.innerHTML = `
-        <label>Font Size (px)<input type="range" min="16" max="34" value="${prefs.size}" id="ms-size"></label>
-        <label>Background Opacity<input type="range" min="0" max="0.9" step="0.05" value="${prefs.opacity}" id="ms-op"></label>
+        <label>Font Size (px)<input type="range" min="16" max="34" value="${Number(prefs.size) || 22}" id="ms-size"></label>
+        <label>Background Opacity<input type="range" min="0" max="0.9" step="0.05" value="${Number(prefs.opacity) ?? 0.65}" id="ms-op"></label>
         <label>Text Color<select id="ms-col"><option value="#FFFFFF">White</option><option value="#FDE047">Cinema Yellow</option><option value="#E4E4E7">Silver</option></select></label>
-        <label>Timing Offset (ms)<input type="number" step="50" min="-2000" max="2000" value="${prefs.offsetMs}" id="ms-off"></label>
+        <label>Timing Offset (ms)<input type="number" step="50" min="-2000" max="2000" value="${Number(prefs.offsetMs) || 0}" id="ms-off"></label>
       `
       form.querySelector('#ms-col').value = prefs.color
 
@@ -799,11 +1020,10 @@
 
   function openPlaybackHealthModal() {
     const api = window.MeloraDesktop
-    const providers = api.getProviders() || []
     openModal('Playback Health', modal => {
       const box = document.createElement('div')
       box.className = 'melora-card'
-      box.innerHTML = `<h3>Engine & Stream Diagnostics</h3><p>Active Providers: ${providers.length}<br>Audio Language: ${api.getPrefLang()}<br>Local Engine: Connected (HTTP /mpv bridge)</p>`
+      box.innerHTML = `<h3>MELORA Stream Engine Diagnostics</h3><p>Audio Language: ${escapeHtml(api.getPrefLang())}<br>Render Quality: ${escapeHtml(getRenderQuality())}<br>Local Engine: Connected (Adaptive Range Proxy + mpv)</p>`
       modal.appendChild(box)
     })
   }
@@ -847,7 +1067,7 @@
         const row = document.createElement('div')
         row.className = 'melora-card'
         row.style.marginBottom = '8px'
-        row.innerHTML = `<h3>${idx + 1}. ${item.name}</h3>`
+        row.innerHTML = `<h3>${idx + 1}. ${escapeHtml(item.name)}</h3>`
         const btns = document.createElement('div')
         btns.className = 'row'
         const playB = document.createElement('button')
@@ -874,7 +1094,6 @@
     })
   }
 
-  // ---- Phase 6: Household Profiles, Movie Night Match, Watch Handoff ----
   function openHouseholdProfilesModal() {
     const api = window.MeloraDesktop
     const store = getHouseholdStore()
@@ -885,7 +1104,7 @@
         const card = document.createElement('div')
         card.className = 'melora-card'
         card.style.marginBottom = '10px'
-        card.innerHTML = `<h3>${prof.name} ${prof.isChild ? '(Kids · Max ' + (prof.maxAgeRating || 'PG') + ')' : '(Adult)'} ${active?.id === prof.id ? '· Active' : ''}</h3>`
+        card.innerHTML = `<h3>${escapeHtml(prof.name)} ${prof.isChild ? '(Kids · Max ' + escapeHtml(prof.maxAgeRating || 'PG') + ')' : '(Adult)'} ${active?.id === prof.id ? '· Active' : ''}</h3>`
         const row = document.createElement('div')
         row.className = 'row'
         const sw = document.createElement('button')
@@ -981,17 +1200,17 @@
         const c = candidates[cardIdx]
         const info = document.createElement('div')
         info.className = 'melora-card'
-        info.innerHTML = `<h3>Player ${playerIdx} (Ballots Sealed)</h3><p><strong>${c.name}</strong> · ${c.releaseInfo || ''} · ${c.lang || ''}</p>`
+        info.innerHTML = `<h3>Player ${playerIdx} (Ballots Sealed)</h3><p><strong>${escapeHtml(c.name)}</strong> · ${escapeHtml(c.releaseInfo || '')} · ${escapeHtml(c.lang || '')}</p>`
         const row = document.createElement('div')
         row.className = 'row'
         const likeB = document.createElement('button')
         likeB.className = 'melora-pill-btn active'
         likeB.textContent = 'Vote Yes'
-        likeB.onclick = () => { session.submitVote('p' + playerIdx, Core.getItemId ? Core.getItemId(c) : api.canonicalId(c), 1); cardIdx++; render() }
+        likeB.onclick = () => { session.submitVote('p' + playerIdx, api.canonicalId(c), 1); cardIdx++; render() }
         const passB = document.createElement('button')
         passB.className = 'melora-pill-btn'
         passB.textContent = 'Pass'
-        passB.onclick = () => { session.submitVote('p' + playerIdx, Core.getItemId ? Core.getItemId(c) : api.canonicalId(c), 0); cardIdx++; render() }
+        passB.onclick = () => { session.submitVote('p' + playerIdx, api.canonicalId(c), 0); cardIdx++; render() }
         row.append(likeB, passB)
         box.append(info, row)
       }
@@ -1005,7 +1224,7 @@
     openModal('Watch Handoff & Pocket Remote', modal => {
       const card = document.createElement('div')
       card.className = 'melora-card'
-      card.innerHTML = `<h3>Short-Lived Pairing Code</h3><p style="font-size:28px;font-weight:800;letter-spacing:.2em;color:#fff">${pairing.code}</p><p>Expires in 2 minutes. Transfers only titleId, episodeId, and positionMs (never raw URLs or tokens).</p>`
+      card.innerHTML = `<h3>Short-Lived Pairing Code</h3><p style="font-size:28px;font-weight:800;letter-spacing:.2em;color:#fff">${escapeHtml(pairing.code)}</p><p>Expires in 2 minutes. Transfers only titleId, episodeId, and positionMs (never raw URLs or tokens).</p>`
       modal.appendChild(card)
       if (m) {
         const curSec = api.getProgress()[progressKey]?.seconds || 0
@@ -1017,7 +1236,7 @@
         const pCard = document.createElement('div')
         pCard.className = 'melora-card'
         pCard.style.marginTop = '12px'
-        pCard.innerHTML = `<h3>Ready Handoff Payload</h3><p>Title: ${payload.titleId} · Position: ${Math.round(payload.positionMs / 1000)}s</p>`
+        pCard.innerHTML = `<h3>Ready Handoff Payload</h3><p>Title: ${escapeHtml(payload.titleId)} · Position: ${Math.round(payload.positionMs / 1000)}s</p>`
         modal.appendChild(pCard)
       }
     })
@@ -1029,6 +1248,13 @@
     const items = sheet.items
     const active = getHouseholdStore().getActiveProfile()
     api.button(items, 'Household profile · ' + (active?.name || 'Adult'), () => { api.closeSheet(); openHouseholdProfilesModal() })
+    api.button(items, 'Render quality · ' + getRenderQuality(), () => {
+      const order = ['HIGH', 'BALANCED', 'PERFORMANCE']
+      const next = order[(order.indexOf(getRenderQuality()) + 1) % order.length]
+      localStorage.setItem(STORAGE.renderQuality, next)
+      applyMotionTokens()
+      api.closeSheet()
+    })
     api.button(items, 'Reduced motion · ' + (isReducedMotion() ? 'On' : 'Auto/Off'), () => {
       const next = !isReducedMotion()
       localStorage.setItem(STORAGE.reducedMotion, next ? '1' : '0')
@@ -1039,10 +1265,99 @@
     api.button(items, 'Playback Health', () => { api.closeSheet(); openPlaybackHealthModal() })
     api.button(items, 'Watch Queue (' + getQueue().length + ')', () => { api.closeSheet(); openWatchQueueModal() })
     api.button(items, 'Movie Night Match', () => { api.closeSheet(); openMovieNightMatchModal() })
+    api.button(items, 'Check for Updates', () => { api.closeSheet(); openDesktopUpdateModal(true) })
+  }
+
+  let latestUpdateState = null
+
+  function updateStatusText(st) {
+    if (!st) return 'Checking update status...'
+    if (st.state === 'checking') return 'Checking for updates...'
+    if (st.state === 'available') return `Update v${escapeHtml(st.version)} is ready to download.`
+    if (st.state === 'downloading') return `Downloading v${escapeHtml(st.version)} (${Math.round(st.progress || 0)}%)...`
+    if (st.state === 'verifying') return 'Verifying SHA-256 checksum...'
+    if (st.state === 'installing') return 'Launching installer...'
+    if (st.state === 'up-to-date') return `You are on the latest version (v${escapeHtml(st.currentVersion || '')}).`
+    if (st.state === 'error') return escapeHtml(st.error || 'Unable to check for updates.')
+    return `Current version: v${escapeHtml(st.currentVersion || '')}`
+  }
+
+  function renderDesktopUpdateBanner(st) {
+    latestUpdateState = st || latestUpdateState
+    let banner = document.getElementById('melora-desktop-update-banner')
+    const show = st && ['available', 'downloading', 'verifying', 'installing', 'error'].includes(st.state) && !(st.state === 'error' && !st.error)
+    if (!show) {
+      if (banner) banner.remove()
+      return
+    }
+    if (!banner) {
+      banner = document.createElement('div')
+      banner.id = 'melora-desktop-update-banner'
+      banner.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:9999;max-width:360px;padding:14px 16px;border-radius:14px;background:rgba(16,16,20,0.96);border:1px solid rgba(229,9,20,0.45);color:#f4f4f5;box-shadow:0 16px 40px rgba(0,0,0,0.65);backdrop-filter:blur(12px);font-size:13px;'
+      document.body.appendChild(banner)
+    }
+    const busy = st.state === 'downloading' || st.state === 'verifying' || st.state === 'installing'
+    const btnLabel = st.state === 'error' ? 'Retry' : (busy ? 'Working...' : 'Update Now')
+    banner.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px">
+        <strong style="color:#fff">MELORA Update ${st.version ? 'v' + escapeHtml(st.version) : ''}</strong>
+        ${busy ? '' : '<button type="button" data-upd-dismiss style="background:none;border:0;color:#a1a1aa;cursor:pointer;font-size:16px">×</button>'}
+      </div>
+      <div style="color:#d4d4d8;margin-bottom:10px">${updateStatusText(st)}</div>
+      ${st.state === 'downloading' ? `<div style="height:4px;border-radius:4px;background:#27272a;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${Math.min(100, Math.max(0, Number(st.progress || 0)))}%;background:#e50914"></div></div>` : ''}
+      <div style="display:flex;gap:8px">
+        <button type="button" data-upd-act ${busy ? 'disabled' : ''} style="flex:1;padding:8px 12px;border-radius:8px;border:0;background:#e50914;color:#fff;font-weight:600;cursor:pointer">${btnLabel}</button>
+      </div>`
+    const dismissBtn = banner.querySelector('[data-upd-dismiss]')
+    if (dismissBtn) dismissBtn.onclick = () => banner.remove()
+    const actBtn = banner.querySelector('[data-upd-act]')
+    if (actBtn) {
+      actBtn.onclick = () => {
+        if (st.state === 'error') fetch('fdapp://library/update/check?force=1').then(r => r.json()).then(renderDesktopUpdateBanner).catch(() => {})
+        else fetch('fdapp://library/update/install').then(r => r.json()).then(renderDesktopUpdateBanner).catch(() => {})
+      }
+    }
+  }
+
+  function openDesktopUpdateModal(forceCheck) {
+    const paint = st => {
+      latestUpdateState = st || latestUpdateState
+      const box = openModal('MELORA Desktop Updates', `
+        <p style="margin:0 0 12px;color:#d4d4d8">${updateStatusText(latestUpdateState)}</p>
+        ${latestUpdateState?.notes ? `<p style="margin:0 0 12px;color:#a1a1aa;font-size:13px">${escapeHtml(latestUpdateState.notes)}</p>` : ''}
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="melora-btn" data-m-upd-check>Check Again</button>
+          ${latestUpdateState?.available ? '<button type="button" class="melora-btn melora-btn-primary" data-m-upd-install>Download & Install</button>' : ''}
+        </div>
+      `)
+      if (!box) return
+      const chk = box.querySelector('[data-m-upd-check]')
+      if (chk) chk.onclick = () => fetch('fdapp://library/update/check?force=1').then(r => r.json()).then(paint).catch(() => {})
+      const inst = box.querySelector('[data-m-upd-install]')
+      if (inst) inst.onclick = () => { closeModal(); fetch('fdapp://library/update/install').then(r => r.json()).then(renderDesktopUpdateBanner).catch(() => {}) }
+    }
+    if (forceCheck) {
+      fetch('fdapp://library/update/check?force=1').then(r => r.json()).then(paint).catch(() => paint(latestUpdateState))
+    } else {
+      fetch('fdapp://library/update/status').then(r => r.json()).then(paint).catch(() => paint(latestUpdateState))
+    }
+  }
+
+  function initDesktopUpdater() {
+    fetch('fdapp://library/update/status').then(r => r.json()).then(renderDesktopUpdateBanner).catch(() => {})
+    if (window.freedooomDesktop && typeof window.freedooomDesktop.on === 'function') {
+      window.freedooomDesktop.on(ev => {
+        if (ev && ev.type === 'update-status') {
+          renderDesktopUpdateBanner(ev.payload || ev)
+        }
+      })
+    }
   }
 
   function init() {
     applyMotionTokens()
+    ensureLiveCatalogPool()
+    initDesktopUpdater()
     document.addEventListener('pointerenter', e => {
       const p = e.target?.closest?.('.poster')
       if (p && p.movie) scheduleCinemaPreview(p)
@@ -1071,6 +1386,7 @@
     handleTab,
     enhanceDetail,
     enhanceProfileSheet,
+    openHouseholdProfilesModal,
     closeActiveOverlay: () => {
       stopCinemaPreview()
       return closeModal()

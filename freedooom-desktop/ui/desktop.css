@@ -179,3 +179,26 @@ aside:not([hidden]):not([inert])~.fd-detail-back{display:flex}
 .melora-night-mode{position:fixed;inset:0;z-index:250;background:radial-gradient(circle at 50% 35%,rgba(229,9,20,.14),#040406 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center}
 .melora-night-mode h2{font-size:32px;margin:0}
 .melora-night-mode p{font-size:15px;color:var(--melora-silver);max-width:520px}
+
+/* === 3D Perspective Poster Carousel & Render Quality === */
+.melora-3d-section{margin:0 32px 28px;position:relative}
+.melora-3d-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.melora-3d-head h2{margin:0!important}
+.melora-3d-carousel{position:relative;perspective:1200px;transform-style:preserve-3d;display:flex;align-items:center;justify-content:center;gap:14px;padding:18px 12px 24px;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 50%,rgba(229,9,20,.14),rgba(14,14,18,.92) 70%);border:1px solid var(--melora-border);min-height:310px}
+.melora-3d-card{position:relative;flex:0 0 175px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:#141418;border:1px solid rgba(228,228,231,.18);transition:transform 320ms var(--ease),opacity 320ms var(--ease),box-shadow 320ms var(--ease);transform-origin:center center;text-align:left;padding:0}
+.melora-3d-card img{width:100%;height:100%;object-fit:cover;display:block}
+.melora-3d-card .m3d-cap{position:absolute;inset:auto 0 0;padding:28px 10px 10px;background:linear-gradient(180deg,transparent 0%,rgba(9,9,11,.94) 100%);color:#fff;font-size:13px;font-weight:700;line-height:1.25}
+.melora-3d-card.is-center{transform:translateZ(48px) scale(1.08);z-index:4;border-color:var(--melora-crimson);box-shadow:0 20px 48px rgba(0,0,0,.85),0 0 28px rgba(229,9,20,.38)}
+.melora-3d-card.is-left{transform:rotateY(16deg) translateZ(-24px) scale(.92);opacity:.82;z-index:2}
+.melora-3d-card.is-right{transform:rotateY(-16deg) translateZ(-24px) scale(.92);opacity:.82;z-index:2}
+.melora-3d-card.is-far{transform:translateZ(-60px) scale(.82);opacity:.48;z-index:1}
+.melora-quality-performance .melora-3d-carousel{perspective:none}
+.melora-quality-performance .melora-3d-card{transform:none!important;transition:none!important;box-shadow:none!important}
+.melora-quality-performance .melora-3d-card.is-center{border-color:var(--melora-crimson);opacity:1}
+.melora-quality-performance .melora-modal-backdrop{backdrop-filter:none}
+
+/* Ask MELORA Multi-Turn Conversation */
+.melora-ask-turns{display:grid;gap:10px;margin:12px 0 16px;max-height:240px;overflow-y:auto}
+.melora-ask-turn{padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--melora-border);font-size:13.5px;color:var(--melora-silver)}
+.melora-ask-turn strong{color:#fff}
+.melora-ask-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(229,9,20,.16);border:1px solid rgba(229,9,20,.4);color:#fca5a5;margin-left:8px}

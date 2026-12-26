@@ -66,6 +66,23 @@
     try { return new URL(raw, base || location.href).href } catch { return '' }
   }
 
+  function isHttpsUrl(u) {
+    return typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(u) && u.length <= 4096
+  }
+
+  function isDescendantWindow(win) {
+    if (!win || win === window) return win === window
+    try {
+      let cur = win
+      for (let i = 0; i < 10 && cur; i++) {
+        if (cur === window) return true
+        if (cur.parent === cur) break
+        cur = cur.parent
+      }
+    } catch {}
+    return false
+  }
+
   function recordMedia(url, kind, hls, playlist, extra) {
     if (kind === 'meta') {
       const origLang = extra && extra.origLang
@@ -76,7 +93,7 @@
       else try { window.top.postMessage({ freedooomMedia: item }, '*') } catch {}
       return
     }
-    if (!url || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return
+    if (!isHttpsUrl(url)) return
     if (seenMedia.has(url)) return
     if (kind === 'sub') {
       if (/(?:thumb|thumbnail|sprite|storyboard|preview|chapters?|bif)/i.test(url)) return
@@ -103,13 +120,29 @@
 
   if (window === window.top) {
     addEventListener('message', e => {
+      if (!e || typeof e.origin !== 'string' || !e.origin.startsWith('https://')) return
+      if (!isDescendantWindow(e.source)) return
       const item = e.data && e.data.freedooomMedia
-      if (!item) return
-      const key = item.kind === 'meta' ? ('meta:' + (item.origLang || '')) : item.url
-      if (typeof key === 'string' && key && !seenMedia.has(key)) {
-        seenMedia.add(key)
-        capturedMedia.push(item)
+      if (!item || typeof item !== 'object') return
+      if (item.kind === 'meta') {
+        if (typeof item.origLang !== 'string' || item.origLang.length < 2 || item.origLang.length > 20) return
+        const key = 'meta:' + item.origLang
+        if (!seenMedia.has(key)) {
+          seenMedia.add(key)
+          capturedMedia.push({ kind: 'meta', origLang: item.origLang })
+        }
+        return
       }
+      if ((item.kind !== 'stream' && item.kind !== 'sub') || !isHttpsUrl(item.url)) return
+      if (seenMedia.has(item.url)) return
+      seenMedia.add(item.url)
+      const clean = { url: item.url, kind: item.kind, hls: !!item.hls, referer: isHttpsUrl(item.referer) ? item.referer : location.href }
+      if (typeof item.playlist === 'string' && item.playlist.includes('#EXTM3U')) clean.playlist = item.playlist.slice(0, 32768)
+      if (item.langHint) clean.langHint = String(item.langHint).slice(0, 48)
+      if (item.heightHint > 0) clean.heightHint = item.heightHint | 0
+      if (item.subLang) clean.subLang = String(item.subLang).slice(0, 16)
+      if (item.subLabel) clean.subLabel = String(item.subLabel).slice(0, 64)
+      capturedMedia.push(clean)
     })
   }
 

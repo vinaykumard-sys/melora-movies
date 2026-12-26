@@ -136,7 +136,9 @@ begin
     when 'tail' then
       select jsonb_agg(x order by x.id) into r from (select e.id, e.at, d.code, e.kind, e.level, e.message, e.data
         from events e join devices d on d.id = e.device_id
-        where arg is null or arg = '' or d.code = upper(arg) or d.label ilike arg order by e.id desc limit n) x;
+        where arg is null or arg = '' or d.code = upper(arg)
+          or d.label ilike replace(replace(replace(arg, '\', '\\'), '%', '\%'), '_', '\_') escape '\'
+        order by e.id desc limit n) x;
     when 'name' then
       update devices set label = nullif(trim(substr(arg, 8)), '') where code = upper(left(arg, 6))
       returning jsonb_build_array(jsonb_build_object('code', code, 'label', label)) into r;

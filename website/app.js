@@ -41,6 +41,16 @@
     } catch {}
   }
 
+  function isSafeHttpsUrl(val) {
+    if (typeof val !== 'string') return false;
+    try {
+      const u = new URL(val);
+      return u.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
   function formatBytes(bytes) {
     if (!bytes || !Number.isFinite(bytes)) return '';
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
@@ -64,7 +74,7 @@
     }
 
     if (primaryBtn) {
-      if (suggestedAsset && suggestedAsset.url) {
+      if (suggestedAsset && isSafeHttpsUrl(suggestedAsset.url)) {
         primaryBtn.href = suggestedAsset.url;
         primaryBtn.setAttribute('download', suggestedAsset.name || '');
         primaryBtn.textContent = `${suggestedInfo.cta} (v${version})`;
@@ -101,11 +111,25 @@
       const meta = document.createElement('ul');
       meta.className = 'meta-list';
       const sizeText = item.sizeBytes ? formatBytes(item.sizeBytes) : (item.url ? 'Ready' : 'Coming soon');
-      meta.innerHTML = `<li><strong>Requires:</strong> ${item.minOs || 'Standard'}</li><li><strong>Format:</strong> ${info.packageLabel} · ${sizeText}</li>`;
+
+      const liReq = document.createElement('li');
+      const strongReq = document.createElement('strong');
+      strongReq.textContent = 'Requires:';
+      liReq.appendChild(strongReq);
+      liReq.appendChild(document.createTextNode(' ' + (item.minOs || 'Standard')));
+
+      const liFmt = document.createElement('li');
+      const strongFmt = document.createElement('strong');
+      strongFmt.textContent = 'Format:';
+      liFmt.appendChild(strongFmt);
+      liFmt.appendChild(document.createTextNode(` ${info.packageLabel} · ${sizeText}`));
+
+      meta.appendChild(liReq);
+      meta.appendChild(liFmt);
       card.appendChild(meta);
 
       const action = document.createElement('a');
-      if (item.url) {
+      if (isSafeHttpsUrl(item.url)) {
         action.className = 'btn ' + (isSuggested ? 'btn-primary' : 'btn-secondary');
         action.href = item.url;
         action.setAttribute('download', item.name || '');
@@ -122,7 +146,13 @@
       if (item.sha256) {
         const chk = document.createElement('details');
         chk.className = 'checksum-toggle';
-        chk.innerHTML = `<summary>Verify SHA-256</summary><div class="sha">${item.sha256}</div>`;
+        const sum = document.createElement('summary');
+        sum.textContent = 'Verify SHA-256';
+        const shaDiv = document.createElement('div');
+        shaDiv.className = 'sha';
+        shaDiv.textContent = String(item.sha256);
+        chk.appendChild(sum);
+        chk.appendChild(shaDiv);
         card.appendChild(chk);
       }
 
@@ -133,19 +163,34 @@
   function renderReleases(releases) {
     const list = document.getElementById('releases-list');
     if (!list) return;
-    list.innerHTML = '';
+    list.textContent = '';
     for (const rel of releases) {
       const card = document.createElement('article');
       card.className = 'card';
-      const tag = rel.tag_name || rel.tag || '';
-      const date = (rel.published_at || rel.publishedAt || '').slice(0, 10);
-      const isBeta = rel.prerelease || rel.channel === 'beta';
-      card.innerHTML = `
-        <span class="badge ${isBeta ? '' : 'accent'}">${isBeta ? 'Beta' : 'Latest'} · ${tag}</span>
-        <h3>Melora Movies ${tag}</h3>
-        <p>${(rel.body || rel.notes || '').replace(/</g, '&lt;')}</p>
-        <div class="meta-list"><li>Released: ${date || 'Recent'}</li></div>
-      `;
+      const tag = String(rel.tag_name || rel.tag || '');
+      const date = String(rel.published_at || rel.publishedAt || '').slice(0, 10);
+      const isBeta = Boolean(rel.prerelease || rel.channel === 'beta');
+
+      const badge = document.createElement('span');
+      badge.className = 'badge' + (isBeta ? '' : ' accent');
+      badge.textContent = `${isBeta ? 'Beta' : 'Latest'} · ${tag}`;
+
+      const h3 = document.createElement('h3');
+      h3.textContent = `Melora Movies ${tag}`;
+
+      const p = document.createElement('p');
+      p.textContent = String(rel.body || rel.notes || '');
+
+      const meta = document.createElement('div');
+      meta.className = 'meta-list';
+      const li = document.createElement('li');
+      li.textContent = `Released: ${date || 'Recent'}`;
+      meta.appendChild(li);
+
+      card.appendChild(badge);
+      card.appendChild(h3);
+      card.appendChild(p);
+      card.appendChild(meta);
       list.appendChild(card);
     }
   }

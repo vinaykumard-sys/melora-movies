@@ -5,6 +5,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
+import java.net.InetAddress;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -259,6 +262,13 @@ final class StreamProxy {
                 ex.sendResponseHeaders(400, -1);
                 return;
             }
+            try {
+                validatePublicHttpUrl(target);
+            } catch (IOException blocked) {
+                DesktopMain.log("HLS proxy blocked SSRF target for " + StreamBackend.safeHost(target));
+                ex.sendResponseHeaders(403, -1);
+                return;
+            }
             String range = ex.getRequestHeaders().getFirst("Range");
             long[] parsedRange = parseRange(range);
             // mpv asks for "bytes=0-" on every open; that is a whole-resource read (playlists must be rewritten).
@@ -446,10 +456,74 @@ final class StreamProxy {
 
     // ---------------------------------------------------------------- plumbing
 
+    /** Validates that a URL is HTTP(S) and does not resolve to loopback, private, link-local, or unspecified IPs. */
+    static void validatePublicHttpUrl(String rawUrl) throws IOException {
+        URL u;
+        try {
+            u = new URL(rawUrl);
+        } catch (Exception e) {
+            throw new IOException("Invalid URL");
+        }
+        String proto = u.getProtocol() != null ? u.getProtocol().toLowerCase(Locale.ROOT) : "";
+        if (!"http".equals(proto) && !"https".equals(proto)) {
+            throw new IOException("Disallowed protocol: " + proto);
+        }
+        String host = u.getHost();
+        if (host == null || host.isEmpty()) {
+            throw new IOException("Missing host");
+        }
+        if ("localhost".equalsIgnoreCase(host) || host.toLowerCase(Locale.ROOT).endsWith(".localhost")) {
+            throw new IOException("Blocked loopback host");
+        }
+        InetAddress[] addrs = InetAddress.getAllByName(host);
+        if (addrs == null || addrs.length == 0) {
+            throw new IOException("Unresolvable host");
+        }
+        for (InetAddress addr : addrs) {
+            if (isDisallowedAddress(addr)) {
+                throw new IOException("Blocked non-public address for host " + host);
+            }
+        }
+    }
+
+    private static boolean isDisallowedAddress(InetAddress addr) {
+        if (addr.isAnyLocalAddress() || addr.isLoopbackAddress() || addr.isLinkLocalAddress()
+                || addr.isSiteLocalAddress() || addr.isMulticastAddress()) {
+            return true;
+        }
+        byte[] b = addr.getAddress();
+        if (addr instanceof Inet4Address && b.length == 4) {
+            int b0 = b[0] & 0xFF;
+            int b1 = b[1] & 0xFF;
+            if (b0 == 0 || b0 == 127 || b0 == 10) return true;
+            if (b0 == 172 && b1 >= 16 && b1 <= 31) return true;
+            if (b0 == 192 && b1 == 168) return true;
+            if (b0 == 169 && b1 == 254) return true;
+        } else if (addr instanceof Inet6Address && b.length == 16) {
+            // fc00::/7 Unique Local Addresses
+            if ((b[0] & 0xFE) == 0xFC) return true;
+            // ::ffff:0:0/96 IPv4-mapped IPv6
+            boolean v4Mapped = true;
+            for (int i = 0; i < 10; i++) {
+                if (b[i] != 0) { v4Mapped = false; break; }
+            }
+            if (v4Mapped && (b[10] & 0xFF) == 0xFF && (b[11] & 0xFF) == 0xFF) {
+                int b0 = b[12] & 0xFF;
+                int b1 = b[13] & 0xFF;
+                if (b0 == 0 || b0 == 127 || b0 == 10) return true;
+                if (b0 == 172 && b1 >= 16 && b1 <= 31) return true;
+                if (b0 == 192 && b1 == 168) return true;
+                if (b0 == 169 && b1 == 254) return true;
+            }
+        }
+        return false;
+    }
+
     /** Opens an upstream connection following redirects across http/https (ExoPlayer allowCrossProtocolRedirects). */
     static HttpURLConnection open(String url, Map<String, String> headers, String range) throws IOException {
         String current = url;
         for (int hop = 0; hop < 6; hop++) {
+            validatePublicHttpUrl(current);
             HttpURLConnection conn = (HttpURLConnection) new URL(current).openConnection();
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);

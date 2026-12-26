@@ -1,1 +1,15 @@
 .vercel
+.env
+.env.*
+!.env.example
+local.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+google-services.json
+*service*account*.json
+*.exe
+*.dmg
+*.zip

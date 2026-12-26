@@ -215,6 +215,7 @@ final class DesktopController {
         if (path.startsWith("streaming/")) return CatalogRecommender.streamingCatalog(path.substring(10));
         if (path.equals("recommendations")) return handleRecommendationsRequest(q);
         if (path.equals("similar")) return handleSimilarRequest(q);
+        if (path.equals("catalog/pool")) return handleCatalogPoolRequest(q);
         if (path.equals("rec/event")) {
             handleRecEventRequest(q);
             return "ok";
@@ -294,6 +295,32 @@ final class DesktopController {
             exclude, refreshEpoch, true);
         if (wantSections) return MiniJson.stringify(sections.toJsonMap());
         return MiniJson.stringify(sections.toJsonMap().get("similar"));
+    }
+
+    /** Returns the deduplicated live multi-provider catalog pool as a JSON array. */
+    private String handleCatalogPoolRequest(Map<String, String> q) {
+        awaitStartupInit();
+        if (catalogRecommender == null) return "[]";
+        boolean allowNet = "live".equalsIgnoreCase(q.get("mode"));
+        catalogRecommender.recommendWithJson(
+            progress.getString("positions", "{}"), progress.getString("savedList", "[]"),
+            progress.getString("recEvents", "[]"), preferredLanguage, allowNet);
+        try {
+            java.lang.reflect.Method m = CatalogRecommender.class.getDeclaredMethod("getOrBuildPoolIndex", long.class);
+            m.setAccessible(true);
+            RecommendationEngine.PoolIndex idx = (RecommendationEngine.PoolIndex) m.invoke(catalogRecommender, System.currentTimeMillis());
+            if (idx == null) return "[]";
+            List<RecommendationEngine.MediaItem> pool = (idx.cleanPool != null && !idx.cleanPool.isEmpty()) ? idx.cleanPool : idx.allDedup;
+            if (pool == null || pool.isEmpty()) return "[]";
+            List<Map<String, Object>> out = new ArrayList<>(pool.size());
+            for (RecommendationEngine.MediaItem item : pool) {
+                if (item != null) out.add(item.toClientMap(0, "", ""));
+            }
+            return MiniJson.stringify(out);
+        } catch (Exception e) {
+            DesktopMain.log("catalog/pool failed: " + e.getMessage());
+            return "[]";
+        }
     }
 
     private void handleRecEventRequest(Map<String, String> q) {
@@ -859,7 +886,10 @@ final class DesktopController {
             outcome.streams, preferredLanguage, currentOriginalLanguage);
         List<Object> best = new ArrayList<>();
         for (StreamSniffer.StreamInfo s : outcome.streams) {
-            if (best.size() < 6) best.add(s.siteName + " · " + s.displayBadge(preferredLanguage));
+            if (best.size() < 6) {
+                int idx = best.size() + 1;
+                best.add("Source " + idx + " · " + s.displayBadge(preferredLanguage));
+            }
         }
         DesktopMain.activity("resolve", null, "ms", outcome.elapsedMs, "warm", outcome.warmHit, "extended", extended,
             "found", outcome.streams.size(), "playable", queue.size(), "best", best,

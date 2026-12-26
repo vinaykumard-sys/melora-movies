@@ -34,9 +34,14 @@
         <button type="button" class="nav-btn" data-nav="compat" data-focus-group="nav">Compatibility Lab</button>
       </nav>
 
-      <div class="runtime-pill" id="runtime-pill" aria-live="polite">
-        <span class="pill-dot"></span>
-        <span id="runtime-label">Checking Tizen runtime…</span>
+      <div class="header-status">
+        <button type="button" class="quality-btn" id="quality-toggle-btn" data-focus-group="nav" aria-label="Render Quality">
+          Quality: <span id="quality-label">BALANCED</span>
+        </button>
+        <div class="runtime-pill" id="runtime-pill" aria-live="polite">
+          <span class="pill-dot"></span>
+          <span id="runtime-label">Checking Tizen runtime…</span>
+        </div>
       </div>
     </header>
 
@@ -45,15 +50,15 @@
         <div class="hero-backdrop" id="hero-backdrop"></div>
         <div class="hero-content">
           <div class="hero-eyebrow" id="hero-eyebrow">FEATURED PREMIERE</div>
-          <h1 class="hero-title" id="hero-title">Big Buck Bunny</h1>
+          <h1 class="hero-title" id="hero-title">Midnight Signal</h1>
           <div class="hero-meta" id="hero-meta">
-            <span class="meta-badge">4K / 1080p</span>
-            <span>2008</span>
-            <span>Animation · Comedy</span>
-            <span>10 min</span>
+            <span class="meta-badge">4K HDR</span>
+            <span>2025</span>
+            <span>Mystery · Thriller</span>
+            <span>118 min</span>
           </div>
           <p class="hero-desc" id="hero-desc">
-            A giant, gentle rabbit confronts a trio of mischievous rodents in Blender Foundation's open-license animated short, ideal for verifying Tizen 10-foot playback and D-pad focus.
+            A late-night radio archivist uncovers a recurring numbers broadcast across coastal relay towers.
           </p>
           <div class="hero-actions">
             <button type="button" class="btn-primary" id="hero-play-btn" data-focus-group="hero">
@@ -64,6 +69,14 @@
             </button>
           </div>
         </div>
+      </section>
+
+      <section class="carousel-3d-section" aria-label="Featured 3D Showcase">
+        <div class="rail-heading">
+          <h2>Featured 3D Stage</h2>
+          <span id="carousel-quality-hint">D-pad Left/Right to orbit · Enter to watch</span>
+        </div>
+        <div class="melora-3d-carousel" id="carousel-3d" role="region" aria-label="3D Poster Carousel"></div>
       </section>
 
       <section class="rails-container" id="rails-container" aria-label="Content rails"></section>

@@ -153,11 +153,73 @@
     }
   ];
 
+  var RENDER_QUALITIES = ['HIGH', 'BALANCED', 'PERFORMANCE'];
+
+  var PROVIDER_WORDS_RE = /\b(stremio|cinemeta|tmdb|imdb|fmhy|lagoon|freedooom|mux|blender\s+foundation|blender\s+institute)\b/gi;
+  var RAW_URL_RE = /https?:\/\/\S+/gi;
+
+  function sanitizeDisplayText(text) {
+    if (!text) return '';
+    return String(text)
+      .replace(RAW_URL_RE, '')
+      .replace(PROVIDER_WORDS_RE, 'MELORA')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function normalizeTitleForDisplay(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var title = sanitizeDisplayText(raw.title || raw.name || 'Untitled');
+    var badge = sanitizeDisplayText(raw.badge || 'HD');
+    var year = raw.year ? String(raw.year) : '';
+    var genre = sanitizeDisplayText(raw.genre || 'Cinema');
+    var duration = sanitizeDisplayText(raw.duration || '');
+    var description = sanitizeDisplayText(raw.description || '');
+    return {
+      id: raw.id || title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      type: raw.type === 'series' ? 'series' : 'movie',
+      title: title,
+      badge: badge,
+      year: year,
+      genre: genre,
+      duration: duration,
+      description: description,
+      streamId: raw.streamId || (raw.url ? raw.id : 'bbb-mp4'),
+      url: raw.url || ''
+    };
+  }
+
+  function deduplicateUnifiedCatalog(items) {
+    var seen = Object.create(null);
+    var result = [];
+    (items || []).forEach(function (raw) {
+      var norm = normalizeTitleForDisplay(raw);
+      if (!norm) return;
+      var key = norm.type + ':' + norm.title.toLowerCase() + ':' + norm.year;
+      if (seen[key]) return;
+      seen[key] = true;
+      result.push(norm);
+    });
+    return result;
+  }
+
+  function detectDefaultRenderQuality() {
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return 'PERFORMANCE';
+    try {
+      var saved = window.localStorage.getItem('meloraRenderQuality');
+      if (RENDER_QUALITIES.indexOf(saved) !== -1) return saved;
+    } catch (_err) {}
+    return 'BALANCED';
+  }
+
   var state = {
     activeNav: 'home',
     activeView: 'home',
     selectedStream: AUTHORIZED_STREAMS[0],
     engineMode: 'auto', // 'auto' | 'html5' | 'avplay'
+    renderQuality: detectDefaultRenderQuality(),
+    carouselIndex: 0,
     playbackState: 'IDLE',
     avplayOpen: false,
     keyLog: []
@@ -176,6 +238,10 @@
   function cacheElements() {
     els.runtimePill = document.getElementById('runtime-pill');
     els.runtimeLabel = document.getElementById('runtime-label');
+    els.qualityToggleBtn = document.getElementById('quality-toggle-btn');
+    els.qualityLabel = document.getElementById('quality-label');
+    els.carouselQualityHint = document.getElementById('carousel-quality-hint');
+    els.carousel3d = document.getElementById('carousel-3d');
     els.homeView = document.getElementById('home-view');
     els.compatView = document.getElementById('compat-view');
     els.heroEyebrow = document.getElementById('hero-eyebrow');
@@ -233,20 +299,109 @@
     }
   }
 
+  function applyRenderQuality(quality) {
+    var normalized = RENDER_QUALITIES.indexOf(quality) !== -1 ? quality : 'BALANCED';
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var effective = reduced ? 'PERFORMANCE' : normalized;
+    state.renderQuality = effective;
+    document.documentElement.setAttribute('data-render-quality', effective);
+    if (els.qualityLabel) els.qualityLabel.textContent = effective;
+    if (els.carouselQualityHint) {
+      els.carouselQualityHint.textContent = effective === 'PERFORMANCE'
+        ? '2D Performance Mode · D-pad Left/Right · Enter to watch'
+        : '3D Perspective (' + effective + ') · D-pad Left/Right · Enter to watch';
+    }
+    try {
+      window.localStorage.setItem('meloraRenderQuality', normalized);
+    } catch (_err) {}
+  }
+
+  function cycleRenderQuality() {
+    var next = RENDER_QUALITIES[(RENDER_QUALITIES.indexOf(state.renderQuality) + 1) % RENDER_QUALITIES.length];
+    applyRenderQuality(next);
+  }
+
   function updateHero(item) {
-    if (!item) return;
-    els.heroEyebrow.textContent = item.badge || 'FEATURED';
-    els.heroTitle.textContent = item.title;
+    var clean = normalizeTitleForDisplay(item);
+    if (!clean) return;
+    els.heroEyebrow.textContent = clean.badge || 'FEATURED';
+    els.heroTitle.textContent = clean.title;
     els.heroMeta.innerHTML = '';
 
-    [item.badge, item.year, item.genre, item.duration].filter(Boolean).forEach(function (text, idx) {
+    [clean.badge, clean.year, clean.genre, clean.duration].filter(Boolean).forEach(function (text, idx) {
       var span = document.createElement('span');
       if (idx === 0) span.className = 'meta-badge';
       span.textContent = text;
       els.heroMeta.appendChild(span);
     });
 
-    els.heroDesc.textContent = item.description || '';
+    els.heroDesc.textContent = clean.description || '';
+  }
+
+  function getCarouselItems() {
+    var combined = [];
+    RAILS.forEach(function (rail) {
+      rail.items.forEach(function (item) {
+        combined.push(item);
+      });
+    });
+    return deduplicateUnifiedCatalog(combined).slice(0, 5);
+  }
+
+  function updateCarouselPerspective(activeIndex) {
+    if (!els.carousel3d) return;
+    state.carouselIndex = activeIndex;
+    var cards = els.carousel3d.querySelectorAll('.carousel-3d-card');
+    cards.forEach(function (card, idx) {
+      card.classList.remove('is-center', 'is-left', 'is-right', 'is-far');
+      var diff = idx - activeIndex;
+      if (diff === 0) card.classList.add('is-center');
+      else if (diff === -1) card.classList.add('is-left');
+      else if (diff === 1) card.classList.add('is-right');
+      else card.classList.add('is-far');
+    });
+  }
+
+  function render3DCarousel() {
+    if (!els.carousel3d) return;
+    els.carousel3d.innerHTML = '';
+    var items = getCarouselItems();
+    items.forEach(function (item, idx) {
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'carousel-3d-card';
+      card.setAttribute('data-focus-group', 'carousel-3d');
+      card.setAttribute('aria-label', item.title);
+
+      var tag = document.createElement('span');
+      tag.className = 'card-tag';
+      tag.textContent = item.badge || '4K';
+
+      var title = document.createElement('div');
+      title.className = 'card-title';
+      title.textContent = item.title;
+
+      var sub = document.createElement('div');
+      sub.className = 'card-sub';
+      sub.textContent = [item.year, item.genre].filter(Boolean).join(' · ');
+
+      card.appendChild(tag);
+      card.appendChild(title);
+      card.appendChild(sub);
+
+      card.addEventListener('focus', function () {
+        updateCarouselPerspective(idx);
+        updateHero(item);
+      });
+
+      card.addEventListener('click', function () {
+        var stream = resolveStreamForItem(item);
+        openCompatView(stream, true);
+      });
+
+      els.carousel3d.appendChild(card);
+    });
+    updateCarouselPerspective(Math.min(state.carouselIndex, Math.max(0, items.length - 1)));
   }
 
   function resolveStreamForItem(item) {
@@ -281,7 +436,7 @@
       var strip = document.createElement('div');
       strip.className = 'rail-strip';
 
-      rail.items.forEach(function (item) {
+      deduplicateUnifiedCatalog(rail.items).forEach(function (item) {
         var card = document.createElement('button');
         card.type = 'button';
         card.className = 'poster-card';
@@ -702,6 +857,14 @@
       });
     });
 
+    els.qualityToggleBtn.addEventListener('click', cycleRenderQuality);
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', function () { applyRenderQuality(state.renderQuality); });
+      }
+    }
+
     els.heroPlayBtn.addEventListener('click', function () {
       openCompatView(AUTHORIZED_STREAMS[0], true);
     });
@@ -738,8 +901,11 @@
   function init() {
     cacheElements();
     registerTizenKeys();
+    applyRenderQuality(state.renderQuality);
     updateRuntimeBanner();
-    updateHero(AUTHORIZED_STREAMS[0]);
+    var initialCarousel = getCarouselItems();
+    updateHero(initialCarousel[0] || AUTHORIZED_STREAMS[0]);
+    render3DCarousel();
     renderRails();
     renderStreamSelector();
     renderCapabilities();

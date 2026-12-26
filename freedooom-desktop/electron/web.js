@@ -116,8 +116,10 @@ class Web {
         if (!ok) event.preventDefault()
       } catch { event.preventDefault() }
     }
-    wc.on('will-navigate', (event) => lock(event, event.url))
-    wc.on('will-redirect', event => { if (event.isMainFrame) lock(event, event.url) })
+    wc.on('will-navigate', (event, navUrl) => lock(event, (event && event.url) || navUrl))
+    wc.on('will-redirect', (event, navUrl, _isInPlace, isMainFrame) => {
+      if (event?.isMainFrame ?? isMainFrame ?? true) lock(event, (event && event.url) || navUrl)
+    })
     wc.on('did-fail-load', (_e, code, desc, failedUrl, isMainFrame) => {
       if (!isMainFrame || code === -3) return
       this.log(`${ctx} main-frame error ${code} ${desc}`)

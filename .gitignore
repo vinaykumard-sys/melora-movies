@@ -3,5 +3,17 @@ build/
 *.idsig
 *.keystore
 *.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+local.properties
+google-services.json
+*service*account*.json
+*.exe
+*.dmg
+*.zip
 .DS_Store
 .vercel

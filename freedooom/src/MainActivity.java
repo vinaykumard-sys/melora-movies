@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
                 if (!r.isForMainFrame()) return true;
                 String url = r.getUrl().toString();
                 if (url.startsWith("freedooom://watch?")) {
-                    handleWatchRequest(r.getUrl());
+                    handleWatchRequest(r.getUrl(), false);
                 } else if (url.startsWith("freedooom://pref?")) {
                     String lang = r.getUrl().getQueryParameter("lang");
                     if (lang != null && lang.length() <= 24) {
@@ -238,6 +238,7 @@ public class MainActivity extends Activity {
                     if (path.startsWith("streaming/")) return text(CatalogRecommender.streamingCatalog(path.substring(10)));
                     if (path.equals("recommendations")) return text(handleRecommendationsRequest(uri));
                     if (path.equals("similar")) return text(handleSimilarRequest(uri));
+                    if (path.equals("catalog/pool")) return text(handleCatalogPoolRequest(uri));
                     if (path.equals("rec/event")) {
                         handleRecEventRequest(uri);
                         return text("ok");
@@ -345,7 +346,7 @@ public class MainActivity extends Activity {
         if (intent == null || intent.getData() == null) return;
         android.net.Uri data = intent.getData();
         if ("freedooom".equals(data.getScheme()) && "watch".equals(data.getHost())) {
-            main.post(() -> handleWatchRequest(data));
+            main.post(() -> handleWatchRequest(data, true));
         }
     }
 
@@ -422,6 +423,32 @@ public class MainActivity extends Activity {
             exclude, refreshEpoch, true);
         if (wantSections) return MiniJson.stringify(sections.toJsonMap());
         return MiniJson.stringify(sections.toJsonMap().get("similar"));
+    }
+
+    /** Returns the deduplicated live multi-provider catalog pool as a JSON array. */
+    private String handleCatalogPoolRequest(android.net.Uri uri) {
+        awaitStartupInit();
+        if (catalogRecommender == null) return "[]";
+        boolean allowNet = "live".equalsIgnoreCase(uri.getQueryParameter("mode"));
+        catalogRecommender.recommendWithJson(
+            progress.getString("positions", "{}"), progress.getString("savedList", "[]"),
+            progress.getString("recEvents", "[]"), preferredLanguage, allowNet);
+        try {
+            java.lang.reflect.Method m = CatalogRecommender.class.getDeclaredMethod("getOrBuildPoolIndex", long.class);
+            m.setAccessible(true);
+            RecommendationEngine.PoolIndex idx = (RecommendationEngine.PoolIndex) m.invoke(catalogRecommender, System.currentTimeMillis());
+            if (idx == null) return "[]";
+            List<RecommendationEngine.MediaItem> pool = (idx.cleanPool != null && !idx.cleanPool.isEmpty()) ? idx.cleanPool : idx.allDedup;
+            if (pool == null || pool.isEmpty()) return "[]";
+            List<Map<String, Object>> out = new ArrayList<>(pool.size());
+            for (RecommendationEngine.MediaItem item : pool) {
+                if (item != null) out.add(item.toClientMap(0, "", ""));
+            }
+            return MiniJson.stringify(out);
+        } catch (Exception e) {
+            Log.w(TAG, "catalog/pool failed", e);
+            return "[]";
+        }
     }
 
     private void handleRecEventRequest(android.net.Uri uri) {
@@ -596,28 +623,44 @@ public class MainActivity extends Activity {
         return resolved;
     }
 
-    private void handleWatchRequest(android.net.Uri uri) {
+    private static String sanitizeDeepLinkText(String raw, int maxLen) {
+        if (raw == null) return "";
+        String cleaned = raw.replaceAll("[\\p{Cntrl}]", " ").trim();
+        return cleaned.length() > maxLen ? cleaned.substring(0, maxLen) : cleaned;
+    }
+
+    private static String sanitizeHttpsUrl(String raw, int maxLen) {
+        if (raw == null) return "";
+        String trimmed = raw.trim();
+        if (trimmed.length() > maxLen) return "";
+        if (!trimmed.regionMatches(true, 0, "https://", 0, 8)) return "";
+        android.net.Uri parsed = android.net.Uri.parse(trimmed);
+        String host = parsed.getHost();
+        return host != null && !host.isEmpty() && parsed.getUserInfo() == null ? trimmed : "";
+    }
+
+    private void handleWatchRequest(android.net.Uri uri, boolean fromExternalIntent) {
         awaitStartupInit();
         String site = uri.getQueryParameter("site");
         String mediaType = uri.getQueryParameter("type");
         if (!"series".equalsIgnoreCase(mediaType)) mediaType = "movie";
         String id = uri.getQueryParameter("id");
         String imdb = uri.getQueryParameter("imdb");
-        String title = uri.getQueryParameter("title");
-        String year = uri.getQueryParameter("year");
-        String edition = uri.getQueryParameter("edition");
+        String title = sanitizeDeepLinkText(uri.getQueryParameter("title"), 200);
+        String year = sanitizeDeepLinkText(uri.getQueryParameter("year"), 16);
+        String edition = sanitizeDeepLinkText(uri.getQueryParameter("edition"), 64);
         int season = parseIntParam(uri.getQueryParameter("season"), 0);
         int episode = parseIntParam(uri.getQueryParameter("episode"), 0);
         String secs = uri.getQueryParameter("seconds");
         String langParam = uri.getQueryParameter("lang");
         String origParam = uri.getQueryParameter("origLang");
-        String nextLabel = uri.getQueryParameter("nextLabel");
+        String nextLabel = sanitizeDeepLinkText(uri.getQueryParameter("nextLabel"), 120);
         int nextSeason = parseIntParam(uri.getQueryParameter("nextSeason"), 0);
         int nextEpisode = parseIntParam(uri.getQueryParameter("nextEpisode"), 0);
-        String poster = uri.getQueryParameter("poster");
-        String background = uri.getQueryParameter("background");
+        String poster = sanitizeHttpsUrl(uri.getQueryParameter("poster"), 512);
+        String background = sanitizeHttpsUrl(uri.getQueryParameter("background"), 512);
 
-        if (langParam != null && !langParam.isEmpty() && langParam.length() <= 24) {
+        if (!fromExternalIntent && langParam != null && !langParam.isEmpty() && langParam.length() <= 24) {
             preferredLanguage = langParam;
             progress.edit().putString("preferredLanguage", langParam).apply();
         }
@@ -632,17 +675,17 @@ public class MainActivity extends Activity {
         currentAudioNotice = null;
         currentTmdbId = MediaIdentity.cleanTmdb(id);
         currentImdbId = MediaIdentity.cleanImdb(imdb);
-        currentMovieTitle = title != null ? title : "";
-        currentYear = year != null ? year : "";
-        currentPoster = poster != null ? poster : "";
-        currentBackground = background != null ? background : "";
-        currentNextLabel = nextLabel != null ? nextLabel : "";
+        currentMovieTitle = title;
+        currentYear = year;
+        currentPoster = poster;
+        currentBackground = background;
+        currentNextLabel = nextLabel;
         currentNextSeason = nextSeason;
         currentNextEpisode = nextEpisode;
         currentResumeMs = secs != null && secs.matches("[0-9]{1,6}") ? Long.parseLong(secs) * 1000L : 0L;
         currentIdentity = new MediaIdentity(
             mediaType, currentImdbId, currentTmdbId, currentMovieTitle, currentYear,
-            edition != null ? edition : "", season, episode, currentOriginalLanguage, preferredLanguage,
+            edition, season, episode, currentOriginalLanguage, preferredLanguage,
             MediaIdentity.parseRuntimeMinutes(uri.getQueryParameter("runtime")));
         currentMovieId = currentIdentity.progressKey();
         autoFallbackCount = 0;
@@ -845,7 +888,10 @@ public class MainActivity extends Activity {
         List<StreamSniffer.StreamInfo> queue = StreamSniffer.playbackQueue(outcome.streams, playbackLanguage(), currentOriginalLanguage);
         List<String> best = new ArrayList<>();
         for (StreamSniffer.StreamInfo s : outcome.streams) {
-            if (best.size() < 6) best.add(s.siteName + " · " + s.displayBadge(playbackLanguage()));
+            if (best.size() < 6) {
+                int idx = best.size() + 1;
+                best.add("Source " + idx + " · " + s.displayBadge(playbackLanguage()));
+            }
         }
         ActivityLog.event("resolve", null, "ms", outcome.elapsedMs, "warm", outcome.warmHit, "extended", extended,
             "found", outcome.streams.size(), "playable", queue.size(), "best", best,
@@ -986,7 +1032,7 @@ public class MainActivity extends Activity {
                 @Override public void onFallback(String siteName, String siteUrl) {
                     if (autoPicker == null) return;
                     autoPicker = null;
-                    returnToLibraryWithAlternatives("No direct native stream found on " + siteName + ".",
+                    returnToLibraryWithAlternatives("No direct stream is currently available for this title.",
                         Collections.emptyList(), false);
                 }
             }

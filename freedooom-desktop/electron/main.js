@@ -370,7 +370,8 @@ function registerLibraryProtocol() {
       return new Response(body, {
         headers: {
           'content-type': mimeFor(file),
-          'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache'
+          'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+          'content-security-policy': "default-src 'self' fdapp:; script-src 'self' fdapp: 'unsafe-inline'; style-src 'self' fdapp: 'unsafe-inline'; img-src 'self' fdapp: https: data: blob:; media-src 'self' fdapp: https: blob:; font-src 'self' fdapp: data:; connect-src 'self' fdapp: http://127.0.0.1:* https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         }
       })
     }
@@ -432,11 +433,11 @@ function createLibrary() {
       forwardNav(url)
     } else if (url !== 'fdapp://library/index.html') {
       event.preventDefault()
-      if (/^https?:/i.test(url)) shell.openExternal(url)
+      if (/^https:\/\//i.test(url)) shell.openExternal(url)
     }
   })
   wc.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) shell.openExternal(url)
+    if (/^https:\/\//i.test(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
   wc.on('render-process-gone', (_e, details) => {
@@ -467,13 +468,17 @@ ipcMain.on('fd-cmd', (_e, body) => {
   if (['dialog', 'ok', 'back'].includes(body?.cmd)) engine.cmd(body)
 })
 ipcMain.on('fd-window', (e, action) => {
+  if (e.sender !== library?.webContents || e.senderFrame !== e.sender.mainFrame) return
   const win = BrowserWindow.fromWebContents(e.sender)
   if (!win) return
   if (action === 'fullscreen') win.setFullScreen(!win.isFullScreen())
   else if (action === 'leave-fullscreen' && win.isFullScreen()) win.setFullScreen(false)
   else if (action === 'minimize') win.minimize()
 })
-ipcMain.handle('fd-info', () => ({ platform: process.platform, version: app.getVersion() }))
+ipcMain.handle('fd-info', e => {
+  if (e.sender !== library?.webContents || e.senderFrame !== e.sender.mainFrame) return null
+  return { platform: process.platform, version: app.getVersion() }
+})
 ipcMain.on('fd-site-script', e => { e.returnValue = web ? web.scriptFor(e.sender.id) : '' })
 
 // ------------------------------------------------------------------------------------------------- start

@@ -5,20 +5,36 @@
  * Never persists or transmits auth tokens, cookies, or private playback stream URLs.
  */
 
-const STRIP_KEYS = new Set(['stream', 'url', 'streamUrl', 'playbackUrl', 'token', 'access_token', 'refresh_token', 'headers', 'cookie']);
+const STRIP_KEYS = new Set([
+  'stream',
+  'url',
+  'streamurl',
+  'playbackurl',
+  'token',
+  'access_token',
+  'refresh_token',
+  'headers',
+  'cookie',
+  'cookies',
+  'authorization',
+]);
 
-function sanitizeItem(item) {
-  if (!item || typeof item !== 'object') return null;
+function sanitizeValue(val) {
+  if (Array.isArray(val)) {
+    return val.map((entry) => (entry && typeof entry === 'object' ? sanitizeValue(entry) : entry));
+  }
+  if (!val || typeof val !== 'object') return val;
   const out = {};
-  for (const [k, v] of Object.entries(item)) {
-    if (STRIP_KEYS.has(k)) continue;
-    if (k === 'meta' && v && typeof v === 'object') {
-      out.meta = sanitizeItem(v);
-    } else {
-      out[k] = v;
-    }
+  for (const [k, v] of Object.entries(val)) {
+    if (STRIP_KEYS.has(k.toLowerCase())) continue;
+    out[k] = v && typeof v === 'object' ? sanitizeValue(v) : v;
   }
   return out;
+}
+
+function sanitizeItem(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  return sanitizeValue(item);
 }
 
 function sanitizeProgressMap(progress) {

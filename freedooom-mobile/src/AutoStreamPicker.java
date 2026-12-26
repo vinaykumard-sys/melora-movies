@@ -416,7 +416,7 @@ final class AutoStreamPicker {
             w.setWebViewClient(new WebViewClient() {
                 @Override public void onPageFinished(WebView v, String url) {
                     if (finished || view != v) return;
-                    Log.i(TAG, siteName + " loaded " + url);
+                    Log.i(TAG, siteName + " loaded " + StreamBackend.safeHost(url));
                     if (!early) {
                         v.evaluateJavascript(SILENT_PROBE_JS + "\n" + remoteScript, null);
                     }
@@ -554,7 +554,7 @@ final class AutoStreamPicker {
                                     .withSite(siteName, pageUrl);
                                 onCandidateInspected(Probe.this, tagged);
                             } else if (!finished) {
-                                Log.w(TAG, siteName + " inspect rejected " + reqUrl);
+                                Log.w(TAG, siteName + " inspect rejected " + StreamBackend.safeHost(reqUrl));
                                 maybeComplete();
                             }
                         });

@@ -417,6 +417,26 @@ body.cinema-night header,body.cinema-night nav.tabs{background:#040406f0;border-
 .err-banner{padding:10px 12px;border-radius:10px;background:rgba(229,9,20,0.18);border:1px solid rgba(229,9,20,0.5);color:#ffd6d8;font-size:13px;margin:8px 0}
 .ok-banner{padding:10px 12px;border-radius:10px;background:rgba(70,211,105,0.16);border:1px solid rgba(70,211,105,0.45);color:#d7ffe2;font-size:13px;margin:8px 0}
 
+/* 3D Perspective Poster Carousel & Adaptive Nav & AI Toolbar */
+.adaptive-nav-bar{display:flex;gap:8px;padding:0 var(--gutter);margin:0 0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.adaptive-nav-pill{flex:none;min-height:40px;padding:0 13px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--silver);font-size:12.5px;font-weight:600;white-space:nowrap}
+.adaptive-nav-pill.active{background:rgba(229,9,20,0.18);border-color:var(--red);color:#fff}
+.melora-3d-sec{margin:0 0 26px}
+.melora-3d-carousel{display:flex;gap:14px;padding:12px calc(50vw - 72px);overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;perspective:1200px;transform-style:preserve-3d;scrollbar-width:none}
+.melora-3d-carousel .poster-wrap{flex:none;width:144px;scroll-snap-align:center;transition:transform 260ms var(--ease),box-shadow 260ms var(--ease),opacity 260ms var(--ease);transform:perspective(1200px) rotateY(10deg) translateZ(-28px) scale(.92);opacity:.78}
+.melora-3d-carousel .poster-wrap.is-prev{transform:perspective(1200px) rotateY(12deg) translateZ(-24px) scale(.92)}
+.melora-3d-carousel .poster-wrap.is-next{transform:perspective(1200px) rotateY(-12deg) translateZ(-24px) scale(.92)}
+.melora-3d-carousel .poster-wrap.is-center{transform:perspective(1200px) rotateY(0deg) translateZ(24px) scale(1.06);opacity:1;z-index:2}
+.melora-3d-carousel .poster-wrap.is-center .poster{border-color:rgba(229,9,20,0.75);box-shadow:0 14px 34px rgba(229,9,20,0.34),0 10px 24px #00000088}
+body.render-performance .melora-3d-carousel{perspective:none}
+body.render-performance .melora-3d-carousel .poster-wrap,body.render-performance .melora-3d-carousel .poster-wrap.is-center{transform:none;opacity:1;box-shadow:none}
+.ai-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ai-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(229,9,20,0.16);border:1px solid rgba(229,9,20,0.45);color:var(--silver)}
+.ai-actions{display:flex;gap:6px}
+.ai-actions button{min-height:34px;padding:0 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--silver)}
+.ai-turns{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:12px;color:var(--muted)}
+.ai-turn-pill{padding:6px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2)}
+
 /* Larger screens (tablets, landscape) */
 @media(min-width:700px){
  :root{--gutter:24px;--tile:clamp(120px,17vw,190px)}
@@ -435,7 +455,6 @@ body.cinema-night header,body.cinema-night nav.tabs{background:#040406f0;border-
  aside{padding:0 var(--gutter) 40px}
  aside>.row{max-width:560px}
  .similar-host .strip{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
- .directory .entries{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 <div id="melora-splash" aria-hidden="true">
@@ -530,6 +549,31 @@ function toggleCinemaNight(force){
  cinemaNight=typeof force==='boolean'?force:!cinemaNight
  localStorage.meloraCinemaNight=cinemaNight?'1':'0'
  document.body.classList.toggle('cinema-night',cinemaNight)
+}
+const defaultRenderQ=MC?MC.detectDefaultRenderQuality({prefersReducedMotion:motionTokens.reduced,isMobile:true,deviceMemory:navigator.deviceMemory,hardwareConcurrency:navigator.hardwareConcurrency}):'BALANCED'
+let renderQuality=localStorage.meloraRenderQuality||defaultRenderQ
+function applyRenderQuality(q){
+ const valid=MC&&MC.RENDER_QUALITY_LEVELS&&MC.RENDER_QUALITY_LEVELS[q]?q:'BALANCED'
+ renderQuality=valid
+ localStorage.meloraRenderQuality=valid
+ document.body.dataset.renderQuality=valid
+ document.body.classList.toggle('render-performance',valid==='PERFORMANCE'||motionTokens.reduced)
+}
+applyRenderQuality(renderQuality)
+let liveCatalogPool=[]
+function fetchLiveCatalogPool(){
+ return get('/catalog/pool',8000).then(res=>{
+  const arr=Array.isArray(res)?res:(Array.isArray(res?.items)?res.items:[])
+  if(arr.length){
+   liveCatalogPool=arr
+   recDirty=true
+  }
+  return liveCatalogPool
+ }).catch(()=>liveCatalogPool)
+}
+function displaySafeItem(m){
+ if(!m||!MC||!MC.normalizeTitleForDisplay)return m
+ return MC.normalizeTitleForDisplay(m)||m
 }
 let subtitlePrefs=parseStoredJson('meloraSubtitlePrefs',{size:'Medium',style:'Cinema',bgOpacity:65,lang:'Original',offsetMs:0})
 function saveSubtitlePrefs(next){subtitlePrefs={...subtitlePrefs,...next};try{localStorage.meloraSubtitlePrefs=JSON.stringify(subtitlePrefs)}catch{}}
@@ -836,7 +880,8 @@ function addArtwork(box,m,preview=false){
   else fallback()
  })
 }
-function poster(parent,m,badgeText='',progFrac=0){
+function poster(parent,rawM,badgeText='',progFrac=0){
+ const m=displaySafeItem(rawM)
  const b=button(parent,'',()=>{
   b.focus({preventScroll:true})
   openMovie(m)
@@ -1332,7 +1377,7 @@ function openSubtitleStudio(trigger){
 }
 function openPlaybackHealth(trigger){
  const sheet=makeSheet(document.body,'Playback Health','Live diagnostics for local playback engine and network.')
- const statusEl=el(sheet.items,'p','Checking local engine & providers…')
+ const statusEl=el(sheet.items,'p','Checking local playback engine…')
  const list=el(sheet.items,'div','')
  const addRow=(k,v)=>{
   const r=el(list,'div','','journal-item')
@@ -1342,6 +1387,7 @@ function openPlaybackHealth(trigger){
  addRow('Online Status',navigator.onLine?'Online':'Offline')
  addRow('Audio Preference',prefLang)
  addRow('Subtitle Style',`${subtitlePrefs.size} · ${subtitlePrefs.style}`)
+ addRow('Render Quality',renderQuality)
  addRow('Cinema Night Mode',cinemaNight?'Enabled':'Off')
  addRow('Reduced Motion',motionTokens.reduced?'Enabled':'Standard')
  const t0=Date.now()
@@ -1351,6 +1397,27 @@ function openPlaybackHealth(trigger){
  }).catch(()=>{
   statusEl.textContent='Local engine unreachable from browser context (offline or standalone preview).'
  })
+ showSheet(sheet,trigger)
+}
+function openSettingsSheet(trigger){
+ const sheet=makeSheet(document.body,'Settings','Customize 3D render quality, playback, subtitles, and discovery preferences.')
+ el(sheet.items,'p','3D Render Quality (automatic fallback on reduced motion):')
+ const qRow=el(sheet.items,'div','','chip-row')
+ for(const lvl of ['HIGH','BALANCED','PERFORMANCE']){
+  const b=button(qRow,lvl,()=>{
+   applyRenderQuality(lvl)
+   closeSheet();openSettingsSheet(trigger)
+   if(tab==='Home')home()
+  },'chip')
+  b.setAttribute('aria-pressed',String(renderQuality===lvl))
+ }
+ button(sheet.items,'Cinema Night Mode · '+(cinemaNight?'On':'Off'),()=>{toggleCinemaNight();closeSheet();openSettingsSheet(trigger)})
+ button(sheet.items,'Smart Subtitle Studio · '+subtitlePrefs.size,()=>{closeSheet();openSubtitleStudio(trigger)})
+ button(sheet.items,'Preferred audio · '+prefLang,()=>{closeSheet();selectAudio(trigger)})
+ button(sheet.items,'Intro sound · '+(localStorage.meloraIntroSound==='1'?'On':'Muted'),()=>{const on=localStorage.meloraIntroSound!=='1';localStorage.meloraIntroSound=on?'1':'0';if(on)playMeloraIntroSound(true);closeSheet();openSettingsSheet(trigger)})
+ if(hiddenIds.size||Object.keys(reducedGenres).length){
+  button(sheet.items,`Reset hidden/reduced (${hiddenIds.size})`,()=>{resetDiscoveryPrefs();closeSheet();if(tab==='Home')home()})
+ }
  showSheet(sheet,trigger)
 }
 function openJournalEntrySheet(m,trigger){
@@ -1650,7 +1717,7 @@ function openProfile(){
  button(sheet.items,'Preferred audio · '+prefLang,()=>{closeSheet();selectAudio(trigger)})
  button(sheet.items,'Intro sound · '+(localStorage.meloraIntroSound==='1'?'On':'Muted'),()=>{const on=localStorage.meloraIntroSound!=='1';localStorage.meloraIntroSound=on?'1':'0';if(on)playMeloraIntroSound(true);closeSheet();openProfile()})
  button(sheet.items,'Cloud sync · '+(sbSession?.user?.email?(sbSession.user.email+' ('+syncStatus+')'):(syncCode?syncCode+' ('+syncStatus+')':'Off')),()=>{closeSheet();openCloudSync(trigger)})
- button(sheet.items,'Providers · browse websites',()=>{closeSheet();select('Providers')})
+ button(sheet.items,'Settings & Render Quality · '+renderQuality,()=>{closeSheet();openSettingsSheet(trigger)})
  if(hiddenIds.size||Object.keys(reducedGenres).length){
   button(sheet.items,`Reset hidden/reduced (${hiddenIds.size})`,()=>{resetDiscoveryPrefs();closeSheet();if(tab==='Home')home()})
  }
@@ -1928,7 +1995,15 @@ function nextRegularEpisode(videos,curSeason,curEpisode){
  }
  return null
 }
-function catalogPool(){return [...direct,...films,...starterShows,...starterAnime,...saved]}
+function catalogPool(){
+ const railItems=[]
+ if(recFeed&&Array.isArray(recFeed.rails)){
+  for(const r of recFeed.rails){if(r&&Array.isArray(r.items))railItems.push(...r.items)}
+ }
+ const raw=[...liveCatalogPool,...railItems,...direct,...films,...starterShows,...starterAnime,...saved]
+ if(MC&&MC.deduplicateUnifiedCatalog)return MC.deduplicateUnifiedCatalog(raw)
+ return raw
+}
 function buildCatalogLookup(){
  const byKey=new Map(),bySeries=new Map()
  for(const m of catalogPool()){
@@ -2119,6 +2194,51 @@ function openCollectionView(col){
  }
  paint()
 }
+function renderAdaptiveNavBar(host){
+ const bar=el(host,'div','','adaptive-nav-bar')
+ const items=['Home','Movies','Series','Anime','Collections','Continue Watching','Profiles','Settings']
+ items.forEach(lbl=>{
+  const b=button(bar,lbl,()=>{
+   if(lbl==='Profiles')openHouseholdProfiles(b)
+   else if(lbl==='Settings')openSettingsSheet(b)
+   else select(lbl)
+  },'adaptive-nav-pill'+(tab===lbl?' active':''))
+ })
+}
+function render3DStageCarousel(host,items){
+ const list=getFilteredCatalog(items||[]).slice(0,12)
+ if(!list.length)return
+ const s=el(host,'section','','melora-3d-sec')
+ const head=el(s,'div','','sec-head')
+ const h=el(head,'h2');icon(h,'star');h.firstChild.classList.add('sec-ico');h.append('3D Cinema Stage')
+ button(head,'Quality: '+renderQuality,()=>openSettingsSheet(),'see-all')
+ const track=el(s,'div','','melora-3d-carousel')
+ const wraps=[]
+ list.forEach(m=>{
+  const wrap=el(track,'div','','poster-wrap')
+  poster(wrap,m,mediaType(m)==='series'?'Series':(m.releaseInfo||''))
+  wraps.push(wrap)
+ })
+ const updateCenter=()=>{
+  if(!wraps.length)return
+  const rect=track.getBoundingClientRect()
+  const cx=rect.left+rect.width/2
+  let bestIdx=0,bestDist=Infinity
+  wraps.forEach((w,idx)=>{
+   const wr=w.getBoundingClientRect()
+   const d=Math.abs((wr.left+wr.width/2)-cx)
+   if(d<bestDist){bestDist=d;bestIdx=idx}
+  })
+  wraps.forEach((w,idx)=>{
+   w.classList.toggle('is-center',idx===bestIdx)
+   w.classList.toggle('is-prev',idx===bestIdx-1)
+   w.classList.toggle('is-next',idx===bestIdx+1)
+  })
+ }
+ let st=null
+ track.addEventListener('scroll',()=>{if(st)cancelAnimationFrame(st);st=requestAnimationFrame(updateCenter)},{passive:true})
+ requestAnimationFrame(updateCenter)
+}
 function renderCinemaHubStrip(host){
  const bar=el(host,'div','','cinema-hub-strip')
  button(bar,'Mood Cinema',()=>openMoodCinema(),'hub-pill accent')
@@ -2193,7 +2313,9 @@ function paintMlHome(feedData,key,force=false){
  collapsePreview()
  main.replaceChildren();main.scrollTop=0
  const playBtn=showHero(feedData.hero||films[0])
+ renderAdaptiveNavBar(main)
  renderCinemaHubStrip(main)
+ render3DStageCarousel(main,feedData.rails?.[0]?.items||films)
  renderEditorialCollectionsRail(main)
  recentSection(main)
  const coveredLangs=new Set()
@@ -2234,7 +2356,9 @@ function paintStaticHomeFallback(key,withNetwork){
  lastMlFeedSig=''
  main.replaceChildren();main.scrollTop=0
  showHero(films[0]).focus()
+ renderAdaptiveNavBar(main)
  renderCinemaHubStrip(main)
+ render3DStageCarousel(main,films)
  renderEditorialCollectionsRail(main)
  const freeNow=getFilteredCatalog([...[33,17,45,23,31,14].map(i=>films[i]).filter(Boolean),...direct,...[26,39,11,6,9,41].map(i=>films[i]).filter(Boolean)])
  rail('Watch free now',freeNow,withNetwork?tm+'trending.json':null)
@@ -2308,47 +2432,8 @@ function category(grid,x,used){
  used.add(art)
  tile.style.setProperty('--image','url('+JSON.stringify(art)+')')
 }
-function returnToProvider(failed){
- if(!providerButton?.isConnected)return
- providerButton.focus()
- if(failed)$('.directory output').textContent='Site unavailable. Try another listing.'
-}
-function directory(p){
- p.classList.add('directory')
- const filters=el(p,'div','','row'),q=el(filters,'input')
- q.type='search';q.placeholder='Find a site';q.setAttribute('aria-label',q.placeholder)
- const output=el(p,'output'),list=el(p,'div','','entries'),pager=el(p,'div','','row')
- const prev=button(pager,'Previous',()=>paint(offset-12)),next=button(pager,'Next',()=>paint(offset+12))
- let group='All', offset=0
- for(const name of ['All','Movie links','Graded',...new Set(providers.map(site=>site.group))]){
-  button(filters,name,()=>{group=name;paint(0,false)})
- }
- function paint(start,move=true){
-  offset=start
-  for(const b of filters.querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===group)
-  const query=q.value.trim().toLowerCase()
-  const rows=providers.filter(site=>
-    (group==='All'||group===site.group||(group==='Movie links'&&site.adapter)||(group==='Graded'&&site.score!=null))&&
-    (site.name+' '+(site.adapter||'')+' '+site.host).toLowerCase().includes(query))
-  rows.sort((a,b)=>(b.score??-1)-(a.score??-1)||a.name.localeCompare(b.name))
-  list.replaceChildren()
-  for(const site of rows.slice(offset,offset+12)){
-   const b=button(list,'',()=>{
-    providerButton=b
-    location.href='freedooom://provider/'+site.index
-   })
-   el(b,'span',site.adapter||site.name)
-   el(b,'small',site.host+' · '+(site.adapter?'Movie links':'Browse manually'))
-   el(b,'b',site.score==null?'Not graded':site.score+'/18')
-  }
-  output.textContent=rows.length?`${offset+1}–${Math.min(offset+12,rows.length)} of ${rows.length} sites and mirrors · FMHY directory · Manual browse`:'No sites found. Try another name or filter.'
-  prev.hidden=!offset;next.hidden=offset+12>=rows.length
-  if(move)(list.firstChild||q).focus()
- }
- q.oninput=()=>paint(0,false)
- q.onkeydown=e=>{if(e.key==='Enter')q.blur()}
- paint(0,false)
- 
+function returnToProvider(){
+ select('Home')
 }
 function openMoodCinema(){
  if(!MC)return
@@ -2461,8 +2546,42 @@ function select(name,opts={}){
   else b.removeAttribute('aria-current')
  }
  if(name==='Home')return home()
+ if(name==='Profiles'){openHouseholdProfiles();return}
+ if(name==='Settings'){openSettingsSheet();return}
  const p=page(name)
- if(name==='Providers')return directory(p)
+ if(name==='Movies'||name==='Series'||name==='Anime'||name==='Collections'||name==='Continue Watching'){
+  renderAdaptiveNavBar(p)
+  const grid=el(p,'div','','grid')
+  if(name==='Collections'){
+   grid.remove()
+   renderEditorialCollectionsRail(p)
+   return
+  }
+  if(name==='Continue Watching'){
+   const cont=buildContinueItems()
+   cont.forEach(({movie,badge,frac})=>{
+    const wrap=el(grid,'div','','poster-wrap')
+    poster(wrap,movie,badge,frac)
+    const rem=button(wrap,'×',e=>{e.stopPropagation();removeContinueItem(movie,movie._progressKey);select('Continue Watching')},'poster-remove')
+    rem.setAttribute('aria-label','Remove '+(movie.name||'title')+' from Continue watching')
+   })
+   if(!cont.length)el(p,'p','Movies and episodes you start watching will appear here.','empty-note')
+   return
+  }
+  const pool=getFilteredCatalog(catalogPool())
+  const filtered=pool.filter(m=>{
+   if(name==='Movies')return mediaType(m)==='movie'
+   if(name==='Series')return mediaType(m)==='series'&&m.mediaKind!=='anime'
+   const gs=Array.isArray(m.genres)?m.genres:(Array.isArray(m.genre)?m.genre:[])
+   return m.mediaKind==='anime'||(mediaType(m)==='series'&&(gs.includes('Animation')||gs.includes('Anime')))
+  })
+  filtered.slice(0,48).forEach(m=>{
+   const wrap=el(grid,'div','','poster-wrap')
+   poster(wrap,m,mediaType(m)==='series'?'Series':(m.releaseInfo||''))
+  })
+  if(!filtered.length)el(p,'p',`No ${name.toLowerCase()} found in the current profile.`,'empty-note')
+  return
+ }
  if(name==='Search'){
   const bar=el(p,'div','','search-bar')
   const q=el(bar,'input');q.type='search';q.placeholder='Search movies, shows & anime';q.setAttribute('aria-label',q.placeholder)
@@ -2470,39 +2589,76 @@ function select(name,opts={}){
   icon(clr,'close');clr.setAttribute('aria-label','Clear search');clr.hidden=true
   const status=el(p,'div','','meta'),askHost=el(p,'div','','ask-box'),discoverHost=el(p,'div','','search-discover'),grid=el(p,'div','','grid'),relHost=el(p,'div','','similar-host')
   status.setAttribute('role','status')
-  // Ask MELORA natural-language query + editable filter chips
-  const askHead=el(askHost,'h3','Ask MELORA')
-  const askInp=el(askHost,'input');askInp.type='search';askInp.placeholder='Try: "90 min Telugu thriller without horror"';askInp.setAttribute('aria-label','Ask MELORA query')
+  // Multi-turn Ask MELORA with live /catalog/pool grounding + editable filter chips
+  const askBar=el(askHost,'div','','ai-toolbar')
+  el(askBar,'h3','Ask MELORA')
+  el(askBar,'span','Deterministic Local Engine','ai-badge')
+  const askActions=el(askHost,'div','','ai-actions')
+  const askInp=el(askHost,'input');askInp.type='search';askInp.placeholder='Ask or refine: "90-min Telugu thriller", "make it shorter", "no horror"';askInp.setAttribute('aria-label','Ask MELORA query')
+  const askTurnsEl=el(askHost,'div','','ai-turns')
   const askChips=el(askHost,'div','','chip-row')
   const askExamples=el(askHost,'div','','ask-examples')
-  for(const ex of ['90 min thriller','Telugu drama','Mind-bending sci-fi 2010s','Unwatched comedy']){
+  for(const ex of ['90-min thriller','Anime series','Make it shorter','No horror','Something newer','Different language']){
    button(askExamples,ex,()=>{askInp.value=ex;runAskMelora(ex)})
   }
-  let askState=null
-  function runAskMelora(text,overrideState){
-   if(!MC)return
-   const parsed=overrideState||MC.parseAskMeloraQuery(text||askInp.value)
-   askState=parsed
-   const res=MC.executeAskMelora(getFilteredCatalog(catalogPool()),askState,{watchedIds:getWatchedIdSet()})
+  let askConv=MC?MC.createAskMeloraConversation():null
+  let lastAskQuery=''
+  let lastAskResults=[]
+  button(askActions,'New Chat',()=>{
+   askConv=MC?MC.createAskMeloraConversation():null
+   lastAskQuery='';lastAskResults=[]
+   askTurnsEl.replaceChildren();askChips.replaceChildren();grid.replaceChildren()
+   status.textContent='Started a new Ask MELORA conversation.'
+   askInp.focus()
+  })
+  button(askActions,'Retry',()=>{if(lastAskQuery)runAskMelora(lastAskQuery)})
+  button(askActions,'Copy',()=>{
+   const txt=lastAskResults.slice(0,10).map((m,i)=>`${i+1}. ${m.name} (${m.releaseInfo||''})`).join('\n')
+   if(txt&&navigator.clipboard)navigator.clipboard.writeText(txt).catch(()=>{})
+   status.textContent=txt?'Copied top results to clipboard.':'Nothing to copy yet.'
+  })
+  function paintAskResults(res){
+   askTurnsEl.replaceChildren()
+   ;(askConv?.turns||[]).slice(-3).forEach(t=>{
+    el(askTurnsEl,'div',`You: "${t.text}" → ${t.totalMatches} match${t.totalMatches===1?'':'es'}`,'ai-turn-pill')
+   })
+   const st=res.filterState
    askChips.replaceChildren()
    const addChip=(lbl,onRemove)=>{
-    const cb=button(askChips,'',()=>{onRemove();runAskMelora('',askState)},'chip active')
+    const cb=button(askChips,'',()=>{onRemove();runAskMelora('',st)},'chip active')
     cb.append(lbl);el(cb,'span','×','chip-remove')
    }
-   if(askState.runtime?.maxMin)addChip(`≤ ${askState.runtime.maxMin}m`,()=>{askState.runtime.maxMin=null})
-   ;(askState.languages||[]).forEach(l=>addChip(l,()=>{askState.languages=askState.languages.filter(x=>x!==l)}))
-   ;(askState.includeGenres||[]).forEach(g=>addChip(g,()=>{askState.includeGenres=askState.includeGenres.filter(x=>x!==g)}))
-   ;(askState.excludeGenres||[]).forEach(g=>addChip('No '+g,()=>{askState.excludeGenres=askState.excludeGenres.filter(x=>x!==g)}))
-   if(askState.type)addChip(askState.type==='series'?'Series':'Movies',()=>{askState.type=null})
-   if(askState.unwatchedOnly)addChip('Unwatched',()=>{askState.unwatchedOnly=false})
-   if(askState.director)addChip('Dir: '+askState.director,()=>{askState.director=null})
-   if(askState.year?.min||askState.year?.exact)addChip(String(askState.year.exact||`${askState.year.min}s`),()=>{askState.year={}})
+   if(st.runtime?.maxMin)addChip(`≤ ${st.runtime.maxMin}m`,()=>{st.runtime.maxMin=null})
+   ;(st.languages||[]).forEach(l=>addChip(l,()=>{st.languages=st.languages.filter(x=>x!==l)}))
+   ;(st.includeGenres||[]).forEach(g=>addChip(g,()=>{st.includeGenres=st.includeGenres.filter(x=>x!==g)}))
+   ;(st.excludeGenres||[]).forEach(g=>addChip('No '+g,()=>{st.excludeGenres=st.excludeGenres.filter(x=>x!==g)}))
+   if(st.type)addChip(st.type==='series'?'Series':'Movies',()=>{st.type=null})
+   if(st.unwatchedOnly)addChip('Unwatched',()=>{st.unwatchedOnly=false})
+   if(st.director)addChip('Dir: '+st.director,()=>{st.director=null})
+   if(st.year?.min||st.year?.exact)addChip(String(st.year.exact||`${st.year.min}s`),()=>{st.year={}})
    grid.replaceChildren();relHost.replaceChildren();discoverHost.replaceChildren()
-   res.results.slice(0,30).forEach(m=>{
+   lastAskResults=res.results||[]
+   lastAskResults.slice(0,30).forEach(m=>{
     const wrap=el(grid,'div','','poster-wrap')
     poster(wrap,m,mediaType(m)==='series'?'Series':(m.releaseInfo||''))
    })
    status.textContent=`Ask MELORA · ${res.totalMatches} match${res.totalMatches===1?'':'es'}`+(res.relaxHints.length?` · Try: ${res.relaxHints[0]}`:'')
+  }
+  async function runAskMelora(text,overrideState){
+   if(!MC)return
+   if(!liveCatalogPool.length)await fetchLiveCatalogPool()
+   const pool=getFilteredCatalog(catalogPool())
+   if(overrideState){
+    askConv.filterState=overrideState
+    const res=MC.executeAskMelora(pool,overrideState,{watchedIds:getWatchedIdSet()})
+    paintAskResults(res)
+    return
+   }
+   const qText=String(text||askInp.value||'').trim()
+   if(!qText)return
+   lastAskQuery=qText
+   const res=MC.sendAskMeloraTurn(askConv,qText,pool,{watchedIds:getWatchedIdSet()})
+   paintAskResults(res)
   }
   askInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();runAskMelora(askInp.value)}}
   if(opts.askQuery){askInp.value=opts.askQuery;setTimeout(()=>runAskMelora(opts.askQuery),0)}
@@ -3751,6 +3907,7 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
   saved.slice(0,20).forEach(m=>sendRecEvent('save',m))
  }
  select('Home')
+ fetchLiveCatalogPool()
  if(syncCode)cloudPull()
  loadActivity('status').then(()=>setTimeout(askActivity,2500))
 }).catch(()=>{

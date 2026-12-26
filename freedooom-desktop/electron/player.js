@@ -45,9 +45,11 @@ class Player extends EventEmitter {
     if (process.platform === 'win32') {
       this.ipcPath = `\\\\.\\pipe\\freedooom-mpv-${process.pid}`
     } else {
-      const sockName = `freedooom-mpv-${process.pid}.sock`
-      const candidate = path.join(os.tmpdir(), sockName)
-      this.ipcPath = Buffer.byteLength(candidate) < 96 ? candidate : path.join('/tmp', sockName)
+      const sockBase = path.join(os.tmpdir(), 'melora-mpv-')
+      const dir = fs.mkdtempSync(Buffer.byteLength(sockBase) < 76 ? sockBase : '/tmp/melora-mpv-')
+      try { fs.chmodSync(dir, 0o700) } catch {}
+      this.ipcDir = dir
+      this.ipcPath = path.join(dir, 'mpv.sock')
     }
   }
 
@@ -338,7 +340,10 @@ class Player extends EventEmitter {
 
   quit() {
     try { this._send(['quit']) } catch {}
-    setTimeout(() => { try { this.proc?.kill() } catch {} }, 800)
+    setTimeout(() => {
+      try { this.proc?.kill() } catch {}
+      if (this.ipcDir) { try { fs.rmSync(this.ipcDir, { recursive: true, force: true }) } catch {} }
+    }, 800)
   }
 }
 

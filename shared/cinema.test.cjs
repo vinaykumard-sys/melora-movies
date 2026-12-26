@@ -332,3 +332,162 @@ test('9. Pocket Remote pairing & Watch Handoff payloads and conflict protection'
   assert.equal(newer.accepted, true);
   assert.equal(newer.state.positionMs, 360000);
 });
+
+test('10. Unified Display & Deduplication: provider-leak stripping, provenance, remakes/cuts, anime/series, empty catalog', () => {
+  assert.deepEqual(core.deduplicateUnifiedCatalog([]), []);
+  assert.equal(core.normalizeTitleForDisplay(null), null);
+
+  const leakyRaw = {
+    id: 'tt1375666',
+    imdb_id: 'tt1375666',
+    name: 'Inception [PlavioHD] https://evil-stream.test/watch',
+    description: 'Dream heist via https://hdhub.example/123 on FMHY',
+    lang: 'English',
+    genre: ['Sci-Fi', 'Thriller'],
+    releaseInfo: '2010',
+    runtime: '148 min',
+    poster: 'https://images.metahub.space/poster/medium/tt1375666/img',
+    siteName: 'PlavioHD',
+    streamUrl: 'https://secret.example/video.m3u8',
+  };
+  const norm = core.normalizeTitleForDisplay(leakyRaw);
+  assert.equal(norm.name, 'Inception');
+  assert.ok(!norm.description.includes('https://'));
+  assert.ok(!norm.description.toLowerCase().includes('fmhy'));
+  assert.equal(norm.siteName, undefined);
+  assert.equal(norm.streamUrl, undefined);
+  assert.deepEqual(norm.provenance.sources, ['PlavioHD']);
+
+  // Deduplicates identical IMDb items while merging provenance & richer metadata
+  const dupRich = {
+    imdb_id: 'tt1375666',
+    name: 'Inception',
+    lang: 'English',
+    genre: ['Sci-Fi', 'Thriller', 'Adventure'],
+    releaseInfo: '2010',
+    description: 'A thief who steals corporate secrets through dream-sharing technology.',
+    director: 'Christopher Nolan',
+    source: 'tmdb',
+  };
+  const deduped = core.deduplicateUnifiedCatalog([leakyRaw, dupRich]);
+  assert.equal(deduped.length, 1);
+  assert.deepEqual(deduped[0].provenance.sources, ['PlavioHD', 'tmdb']);
+  assert.deepEqual(deduped[0].director, ['Christopher Nolan']);
+
+  // Never merges remakes (different years) or different editions/cuts, or movie vs series
+  const separated = core.deduplicateUnifiedCatalog([
+    { name: 'Dune', type: 'movie', releaseInfo: '1984', lang: 'English' },
+    { name: 'Dune', type: 'movie', releaseInfo: '2021', lang: 'English' },
+    { id: 'tt0111161', name: 'Blade Runner', type: 'movie', edition: 'Theatrical', releaseInfo: '1982' },
+    { id: 'tt0111161', name: 'Blade Runner', type: 'movie', edition: "Director's Cut", releaseInfo: '1982' },
+    { name: 'Fargo', type: 'movie', releaseInfo: '1996', lang: 'English' },
+    { name: 'Fargo', type: 'series', releaseInfo: '2014', lang: 'English' },
+  ]);
+  assert.equal(separated.length, 6);
+
+  // Anime vs Series vs Movie distinction + missing metadata safety
+  const animeItem = core.normalizeTitleForDisplay({
+    name: 'Attack on Titan',
+    type: 'series',
+    lang: 'Japanese',
+    genre: ['Animation', 'Action'],
+  });
+  assert.equal(animeItem.type, 'series');
+  assert.equal(animeItem.mediaKind, 'anime');
+
+  const missingMeta = core.normalizeTitleForDisplay({
+    id: 'm_sparse',
+    poster: 'https://bad-stream.example/video.mp4',
+  });
+  assert.equal(missingMeta.name, 'Untitled');
+  assert.equal(missingMeta.poster, '');
+});
+
+test('11. Multi-Turn Ask MELORA: 90-min, under two hours, anime, subtitles, and follow-up refinements', () => {
+  const p1 = core.parseAskMeloraQuery('90-min Hindi thriller with English subtitles');
+  assert.equal(p1.runtime.maxMin, 90);
+  assert.deepEqual(p1.languages, ['Hindi']);
+  assert.deepEqual(p1.includeGenres, ['Thriller']);
+  assert.equal(p1.subtitles, 'English');
+
+  const p2 = core.parseAskMeloraQuery('emotional anime under two hours');
+  assert.equal(p2.runtime.maxMin, 120);
+  assert.equal(p2.type, 'series');
+  assert.equal(p2.mediaKind, 'anime');
+  assert.ok(p2.includeGenres.includes('Animation'));
+  assert.ok(p2.keywords.includes('emotional'));
+
+  const multiCatalog = [
+    ...realCatalog,
+    { id: 'an1', name: 'Solo Leveling', type: 'series', mediaKind: 'anime', lang: 'Japanese', genre: ['Animation', 'Action', 'Fantasy'], releaseInfo: '2024', runtime: '24 min', imdbRating: '8.3', description: 'An overpowered hunter levels up alone.' },
+    { id: 'hi_short', name: 'Short Hindi Thriller', type: 'movie', lang: 'Hindi', genre: ['Thriller', 'Action'], releaseInfo: '2021', runtime: '95 min', imdbRating: '7.9', description: 'A tense race against time.' },
+    { id: 'ko_short', name: 'Short Korean Action', type: 'movie', lang: 'Korean', genre: ['Action', 'Thriller'], releaseInfo: '2022', runtime: '98 min', imdbRating: '8.0', description: 'Fast-paced action.' },
+  ];
+
+  const conv = core.createAskMeloraConversation();
+  const t1 = core.sendAskMeloraTurn(conv, 'Hindi thriller', multiCatalog);
+  assert.ok(t1.totalMatches >= 1);
+  assert.equal(t1.turnCount, 1);
+
+  // Follow-up: "make it shorter" preserves Hindi + Thriller
+  const t2 = core.sendAskMeloraTurn(conv, 'make it shorter', multiCatalog);
+  assert.deepEqual(t2.filterState.languages, ['Hindi']);
+  assert.ok(t2.filterState.includeGenres.includes('Thriller'));
+  assert.equal(t2.filterState.runtime.maxMin, 105);
+  assert.ok(t2.results.some((x) => x.id === 'hi_short'));
+
+  // Follow-up: "more action" and "something newer"
+  const t3 = core.sendAskMeloraTurn(conv, 'more action', multiCatalog);
+  assert.ok(t3.filterState.includeGenres.includes('Action'));
+  assert.ok(t3.filterState.includeGenres.includes('Thriller'));
+
+  const t4 = core.sendAskMeloraTurn(conv, 'something newer', multiCatalog);
+  assert.ok(t4.filterState.year.min >= 2018);
+
+  // Follow-up: "different language" excludes Hindi and finds Korean
+  const t5 = core.sendAskMeloraTurn(conv, 'different language', multiCatalog);
+  assert.ok(t5.results.every((x) => x.lang !== 'Hindi'));
+  assert.ok(t5.results.some((x) => x.id === 'ko_short'));
+
+  // Follow-up: "more like the second result"
+  const conv2 = core.createAskMeloraConversation();
+  const s1 = core.sendAskMeloraTurn(conv2, 'Korean thriller', multiCatalog);
+  assert.ok(s1.results.length >= 2);
+  const secondName = s1.results[1].name;
+  const s2 = core.sendAskMeloraTurn(conv2, 'more like the second result', multiCatalog);
+  assert.equal(s2.filterState.similarTo, secondName);
+});
+
+test('12. 3D Render Quality Levels & Environment Detection', () => {
+  assert.equal(core.RENDER_QUALITY_LEVELS.HIGH.targetFps, 60);
+  assert.equal(core.RENDER_QUALITY_LEVELS.BALANCED.enable3DCarousel, true);
+  assert.equal(core.RENDER_QUALITY_LEVELS.PERFORMANCE.enable3DCarousel, false);
+
+  assert.equal(core.detectDefaultRenderQuality({ prefersReducedMotion: true }), 'PERFORMANCE');
+  assert.equal(core.detectDefaultRenderQuality({ deviceMemory: 2, hardwareConcurrency: 8 }), 'PERFORMANCE');
+  assert.equal(core.detectDefaultRenderQuality({ isTv: true, deviceMemory: 4 }), 'BALANCED');
+  assert.equal(core.detectDefaultRenderQuality({ deviceMemory: 8, hardwareConcurrency: 8 }), 'HIGH');
+});
+
+test('13. Security Hardening: CSPRNG pairing codes & salted scrypt PIN verification', () => {
+  // Identical timestamps must still produce distinct CSPRNG pairing codes
+  const codes = new Set();
+  for (let i = 0; i < 12; i++) {
+    codes.add(core.createPocketPairingCode({ deviceId: 'tv-1' }, 1700000000000, 60000).code);
+  }
+  assert.ok(codes.size >= 10, `Expected non-deterministic CSPRNG pairing codes, got ${codes.size} unique`);
+
+  // New PINs use v2 salted scrypt hashes and verify properly
+  const store = core.createHouseholdStore();
+  const adult = store.createProfile({ name: 'Adult', isChild: false, pin: '4829' }, 1000);
+  assert.equal(adult.hasPin, true);
+  assert.equal(store.verifyPin(adult.id, '4829'), true);
+  assert.equal(store.verifyPin(adult.id, '9999'), false);
+
+  // Legacy 16-char FNV-1a hash for '4829' ('848d0a2e123e8a00') remains backwards-compatible
+  const legacyStore = core.createHouseholdStore({
+    profiles: [{ id: 'legacy-1', name: 'Legacy', isChild: false, pinHash: '848d0a2e123e8a00' }],
+  });
+  assert.equal(legacyStore.verifyPin('legacy-1', '4829'), true);
+  assert.equal(legacyStore.verifyPin('legacy-1', '0000'), false);
+});

@@ -200,4 +200,37 @@
 ### Remaining Blockers
 1. **Android APK & Desktop native builds**: Cannot compile APKs or Desktop Java 21 engine locally on this host without Android SDK (`aapt2`/`d8`/`apksigner`) and JDK 21.
 2. **Samsung Tizen `.wgt` signing & hardware verification**: Requires Tizen Studio CLI, Samsung Developer DUID certificates, and a physical Samsung Tizen 6.0+ TV on LAN for `webapis.avplay` and remote keycode (`10009` / media keys) verification.
-3. **Browser/Playwright & on-device UI runtime tests**: Only syntax, unit tests, and static checks were executed in Phase 7; interactive UI flows require Android/Electron/Tizen runtime or Playwright execution.
+3. **Browser/Playwright & on-device UI runtime tests**: Only syntax, unit tests, and static checks were executed locally; interactive UI flows require Android/Electron/Tizen runtime or Playwright execution.
+4. **Cloud AI Edge Function Deployment**: `supabase/functions/ask-melora/index.ts` requires deployment to Supabase and `GEMINI_API_KEY` set in Supabase Edge Function secrets for optional LLM-enhanced Ask MELORA responses (deterministic local fallback works without it).
+
+---
+
+## 9. Unified Display, 3D Experience & AI Repair (Post-Phase 7 Audit & Fix)
+
+### Root Causes Identified
+1. **AI / Recommendation Contract Mismatches**:
+   - Desktop (`freedooom-desktop/ui/melora-desktop-features.js`) and TV (`freedooom/assets/index.html`) read `res.items`, `f.maxRuntimeMin` / `currentState.maxRuntimeMinutes`, `f.genres`, `filters.language` (string), `h.key`, and unwrapped `pickMysteryPremiere` results instead of `res.results`, `res.picks`, `res.item`, `f.runtime.maxMin`, `f.includeGenres`, `filters.languages[]`, `f.year`, and `h.filterKey`. TV Credits Companion also passed `dirs[0]` without `'by '` to `openAskMelora`.
+   - `parseAskMeloraQuery` failed on `90-min` / `under two hours`, treated `anime` only as `Japanese` without `type: 'series'` / `Animation`, and lacked multi-turn follow-up state.
+   - All three UIs searched only bundled `catalogPool()` instead of `CatalogRecommender`'s live multi-provider pool (movies, series, anime).
+2. **Provider / Internal Source Leaks**:
+   - TV, Mobile, and Desktop UIs exposed a `'Providers'` navigation tab/sheet and `directory(p)` FMHY browser (`site.host`, `FMHY directory · Manual browse`), and TV Playback Health exposed `Preferred source` and `Providers indexed`.
+   - Java `MainActivity.java` (TV/Mobile) and `DesktopController.java` prepended `s.siteName + " · "` in stream choice lists and `"No direct native stream found on " + siteName + "."` in error dialogs.
+
+### Files Modified / Added
+- **Shared Core & Edge Function**: `shared/melora-cinema-core.cjs` (`normalizeTitleForDisplay`, `deduplicateUnifiedCatalog`, multi-turn `createAskMeloraConversation` / `sendAskMeloraTurn`, `RENDER_QUALITY_LEVELS`, `detectDefaultRenderQuality`), `shared/cinema.test.cjs`, `supabase/functions/ask-melora/index.ts`.
+- **Java Engines**: `freedooom/src/MainActivity.java`, `freedooom-mobile/src/MainActivity.java`, `freedooom-desktop/engine/src/com/freedooom/tv/DesktopController.java` (clean `"Source " + idx + " · " + s.displayBadge(...)` labels, generic stream error, and `/catalog/pool` endpoint).
+- **Platform UIs**:
+  - TV: `freedooom/assets/index.html`, `freedooom/assets/melora-cinema-core.js`
+  - Mobile: `freedooom-mobile/assets/index.html`, `freedooom-mobile/assets/melora-cinema-core.js`
+  - Desktop: `freedooom-desktop/ui/index.html`, `freedooom-desktop/ui/desktop.css`, `freedooom-desktop/ui/melora-desktop-features.js`, `freedooom-desktop/ui/melora-cinema-core.js`
+  - Tizen: `melora-tizen/index.html`, `melora-tizen/styles.css`, `melora-tizen/app.js`
+
+### Final Cross-Platform Verification Outputs
+- **`node --test shared/*.test.cjs`**: exit `0` — `tests 14`, `pass 14`, `fail 0` (`13` tests in `shared/cinema.test.cjs` + `shared/sync.test.cjs`, `duration_ms 197.2569`).
+- **`node --check` (JS files)**: exit `0` on `melora-tizen/app.js`, `freedooom-desktop/ui/{desktop.js,melora-cinema-core.js,melora-desktop-features.js,site.js}`, `freedooom/assets/{melora-cinema-core.js,site.js}`, `freedooom-mobile/assets/{melora-cinema-core.js,site.js}`.
+- **HTML inline `<script>` (`vm.Script` + `node --check`)**: `OK: freedooom/assets/index.html inline script #1 (3132 lines)`, `OK: freedooom-mobile/assets/index.html inline script #1 (3420 lines)`, `OK: freedooom-desktop/ui/index.html inline script #1 (2312 lines)`, `INFO: melora-tizen/index.html no inline <script> blocks`.
+- **Tizen manifest (`melora-tizen/config.xml`)**: `XML OK: {http://www.w3.org/ns/widgets}widget 14 children`.
+- **SHA-256 parity (`melora-cinema-core`)**: all 4 copies (`shared/melora-cinema-core.cjs`, `freedooom/assets/melora-cinema-core.js`, `freedooom-mobile/assets/melora-cinema-core.js`, `freedooom-desktop/ui/melora-cinema-core.js`) match `6432896C7359E9952316B49CB3B71824F56D215D197F2DC951E8D74720FC7716`.
+- **Provider / branding leak grep**:
+  - TV/Mobile/Desktop/Tizen UI files (`*.html,*.js,*.cjs,*.css,*.xml,*.json`) for `lagoon|FMHY directory|Preferred source|Providers indexed`: `0 matches`.
+  - `MainActivity.java` (TV/Mobile) & `DesktopController.java` for `s.siteName|No direct native stream found on`: `0 matches`.

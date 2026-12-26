@@ -45,12 +45,18 @@ function resolveMacAppBundle(execPath = process.execPath) {
   return bundle
 }
 
+function isAllowedUpdateHost(hostname) {
+  const h = String(hostname || '').toLowerCase()
+  return h === 'github.com' || h === 'objects.githubusercontent.com' || h === 'release-assets.githubusercontent.com'
+}
+
 function requestWithRedirects(rawUrl, hops = 0) {
   return new Promise((resolve, reject) => {
     if (hops > 6) return reject(new Error('Too many redirects'))
     let parsed
     try { parsed = new URL(rawUrl) } catch { return reject(new Error('Invalid update URL')) }
     if (parsed.protocol !== 'https:') return reject(new Error('Refusing non-HTTPS update URL'))
+    if (!isAllowedUpdateHost(parsed.hostname)) return reject(new Error('Refusing untrusted update host'))
     const req = https.get(parsed, { headers: { 'User-Agent': USER_AGENT } }, res => {
       const code = res.statusCode || 0
       if ([301, 302, 303, 307, 308].includes(code) && res.headers.location) {
@@ -217,10 +223,10 @@ class Updater {
     }
     this.busy = true
     this.emit({ state: 'downloading', progress: 0, error: '' })
-    const workDir = path.join(os.tmpdir(), 'melora-movies-update')
+    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'melora-movies-update-'))
     try {
-      fs.mkdirSync(workDir, { recursive: true })
-      const fileName = path.basename(new URL(this.downloadUrl).pathname) || 'melora-update.bin'
+      const rawName = path.basename(new URL(this.downloadUrl).pathname) || 'melora-update.bin'
+      const fileName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_') || 'melora-update.bin'
       const destFile = path.join(workDir, fileName)
       const partFile = destFile + '.part'
 
@@ -259,10 +265,13 @@ class Updater {
 
   applyWindowsPortable(newExePath) {
     const targetExe = process.env.PORTABLE_EXECUTABLE_FILE
-    if (!targetExe) throw new Error('Portable executable path not found')
+    if (!targetExe || !path.isAbsolute(targetExe) || !/\.exe$/i.test(targetExe) || /["&|<>^%\r\n]/.test(targetExe)) {
+      throw new Error('Invalid portable executable path')
+    }
     const stagedExe = targetExe + '.new'
     fs.copyFileSync(newExePath, stagedExe)
-    const scriptPath = path.join(os.tmpdir(), 'melora-portable-swap.cmd')
+    const swapDir = fs.mkdtempSync(path.join(os.tmpdir(), 'melora-swap-'))
+    const scriptPath = path.join(swapDir, 'melora-portable-swap.cmd')
     const script = [
       '@echo off',
       'setlocal',

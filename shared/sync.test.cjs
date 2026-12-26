@@ -15,16 +15,31 @@ const dirty = {
   updated: 10000,
   stream: 'https://secret-cdn.example/video.mp4?token=abc',
   playbackUrl: 'https://private.example/hls.m3u8',
+  StreamUrl: 'https://private.example/case.m3u8',
   token: 'jwt-secret',
+  ACCESS_TOKEN: 'access-secret',
+  REFRESH_TOKEN: 'refresh-secret',
   headers: { Authorization: 'Bearer xyz' },
+  Cookies: 'sid=abc',
+  nested: { Authorization: 'Bearer nested', cookies: ['a=1'], safe: 'ok' },
+  items: [{ url: 'https://secret.example/item', title: 'Keep' }],
   meta: { id: 'tt1727587', name: 'Sintel', url: 'https://secret.example/x' },
 };
 const clean = sanitizeItem(dirty);
 assert.strictEqual(clean.seconds, 420);
 assert.strictEqual(clean.stream, undefined);
 assert.strictEqual(clean.playbackUrl, undefined);
+assert.strictEqual(clean.StreamUrl, undefined);
 assert.strictEqual(clean.token, undefined);
+assert.strictEqual(clean.ACCESS_TOKEN, undefined);
+assert.strictEqual(clean.REFRESH_TOKEN, undefined);
 assert.strictEqual(clean.headers, undefined);
+assert.strictEqual(clean.Cookies, undefined);
+assert.strictEqual(clean.nested.Authorization, undefined);
+assert.strictEqual(clean.nested.cookies, undefined);
+assert.strictEqual(clean.nested.safe, 'ok');
+assert.strictEqual(clean.items[0].url, undefined);
+assert.strictEqual(clean.items[0].title, 'Keep');
 assert.strictEqual(clean.meta.url, undefined);
 assert.strictEqual(clean.meta.name, 'Sintel');
 

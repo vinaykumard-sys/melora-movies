@@ -16,12 +16,11 @@
   <name>Melora Movies</name>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
-  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
   <tizen:profile name="tv-samsung"/>
   <tizen:setting screen-orientation="landscape"
-                 context-menu="enable"
+                 context-menu="disable"
                  background-support="disable"
-                 encryption="disable"
+                 encryption="enable"
                  install-location="auto"
                  hwkey-event="enable"/>
   <access origin="*" subdomains="true"/>

@@ -3,7 +3,33 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
 
 const MAX = 1 << 20
+const RATE_WINDOW_MS = 60_000
+const INGEST_RATE_MAX = 60
+const rateBuckets = new Map()
 const reply = (status, body) => Response.json(body, { status })
+
+function getClientIp(req) {
+  const xff = req.headers.get('x-forwarded-for')
+  if (xff) return xff.split(',')[0].trim()
+  return req.headers.get('x-real-ip') || req.headers.get('cf-connecting-ip') || 'unknown'
+}
+
+function allowIngest(ip) {
+  const now = Date.now()
+  if (rateBuckets.size > 5000) {
+    for (const [k, v] of rateBuckets.entries()) {
+      if (v.resetAt <= now) rateBuckets.delete(k)
+    }
+  }
+  const cur = rateBuckets.get(ip)
+  if (!cur || cur.resetAt <= now) {
+    rateBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS })
+    return true
+  }
+  if (cur.count >= INGEST_RATE_MAX) return false
+  cur.count += 1
+  return true
+}
 
 // Postgres over HTTP (what @neondatabase/serverless does), so this file needs no dependencies.
 async function call(sql, params) {
@@ -19,6 +45,7 @@ async function call(sql, params) {
 }
 
 async function ingest(req) {
+  if (!allowIngest(getClientIp(req))) return reply(429, { error: 'rate limit' })
   let body = Buffer.from(await req.arrayBuffer())
   if (body.length > MAX) return reply(413, { error: 'too large' })
   let batch
@@ -38,11 +65,31 @@ async function ingest(req) {
   }
 }
 
+function verifyReadKey(req) {
+  const expectedHex = process.env.READ_KEY_SHA256 || ''
+  if (!/^[0-9a-fA-F]{64}$/.test(expectedHex)) {
+    return { ok: false, status: 503, error: 'read key not configured' }
+  }
+  const auth = req.headers.get('authorization') || ''
+  if (!auth.startsWith('Bearer ')) {
+    return { ok: false, status: 401, error: 'read key needed' }
+  }
+  const given = createHash('sha256').update(auth.slice(7)).digest()
+  if (!timingSafeEqual(given, Buffer.from(expectedHex, 'hex'))) {
+    return { ok: false, status: 401, error: 'read key needed' }
+  }
+  return { ok: true }
+}
+
 async function report(req, url) {
-  const given = createHash('sha256').update((req.headers.get('authorization') || '').replace(/^Bearer /, '')).digest()
-  if (!timingSafeEqual(given, Buffer.from(process.env.READ_KEY_SHA256, 'hex'))) return reply(401, { error: 'read key needed' })
+  const authCheck = verifyReadKey(req)
+  if (!authCheck.ok) return reply(authCheck.status, { error: authCheck.error })
   const q = url.searchParams
-  return reply(200, await call('select report($1, $2, $3::int) as r', [q.get('name') || 'plays', q.get('arg') || '', q.get('n') || '30']))
+  const name = q.get('name') || 'plays'
+  if (req.method === 'GET' && name === 'name') {
+    return reply(405, { error: 'GET is read-only; use POST for label updates' })
+  }
+  return reply(200, await call('select report($1, $2, $3::int) as r', [name, q.get('arg') || '', q.get('n') || '30']))
 }
 
 const handler = {
@@ -50,7 +97,7 @@ const handler = {
     const url = new URL(req.url)
     try {
       if (req.method === 'POST' && url.pathname === '/v1/events') return await ingest(req)
-      if (req.method === 'GET' && url.pathname === '/v1/report') return await report(req, url)
+      if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/v1/report') return await report(req, url)
       return reply(404, { error: 'not found' })
     } catch (e) {
       console.error(e)
