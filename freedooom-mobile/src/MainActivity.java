@@ -45,7 +45,8 @@ public class MainActivity extends Activity {
     private boolean refreshedExpiredSession;
     private boolean deviceFailed4kDecode;
     private boolean deviceUnsupportedDolbyAudio;
-    private boolean currentWarmHit;
+    private volatile boolean currentWarmHit;
+    private volatile String pendingOAuthSessionJson;
     private long lastRepeatMs;
     private long currentResumeMs;
     private long activeAttemptId;
@@ -275,6 +276,25 @@ public class MainActivity extends Activity {
                         if (appUpdater != null) main.post(() -> appUpdater.startInstall(MainActivity.this));
                         return text(appUpdater != null ? appUpdater.statusJson() : "{}");
                     }
+                    if (path.equals("auth/google")) {
+                        try {
+                            Intent authIntent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                                "https://shayisuhjkpuulmouxju.supabase.co/auth/v1/authorize?provider=google&redirect_to=melora%3A%2F%2Fauth%2Fcallback"));
+                            authIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(authIntent);
+                            return text("{\"ok\":true}");
+                        } catch (android.content.ActivityNotFoundException ex) {
+                            return text("{\"ok\":false,\"error\":\"No browser app available to open Google sign-in.\"}");
+                        }
+                    }
+                    if (path.equals("auth/pending")) {
+                        String pending;
+                        synchronized (this) {
+                            pending = pendingOAuthSessionJson;
+                            pendingOAuthSessionJson = null;
+                        }
+                        return text(pending != null ? pending : "null");
+                    }
                 } catch (IOException ignored) {}
                 return text("");
             }
@@ -350,6 +370,41 @@ public class MainActivity extends Activity {
         android.net.Uri data = intent.getData();
         if ("freedooom".equals(data.getScheme()) && "watch".equals(data.getHost())) {
             main.post(() -> handleWatchRequest(data, true));
+            return;
+        }
+        if ("melora".equals(data.getScheme()) && "auth".equals(data.getHost())
+                && (data.getPath() == null || data.getPath().isEmpty() || data.getPath().startsWith("/callback"))) {
+            try {
+                Map<String, String> params = new LinkedHashMap<>();
+                for (String part : new String[]{ data.getEncodedQuery(), data.getEncodedFragment() }) {
+                    if (part == null || part.isEmpty()) continue;
+                    for (String pair : part.split("&")) {
+                        int eq = pair.indexOf('=');
+                        if (eq <= 0) continue;
+                        String k = android.net.Uri.decode(pair.substring(0, eq));
+                        String v = android.net.Uri.decode(pair.substring(eq + 1));
+                        params.put(k, v);
+                    }
+                }
+                JSONObject obj = new JSONObject();
+                if (params.containsKey("access_token")) obj.put("access_token", params.get("access_token"));
+                if (params.containsKey("refresh_token")) obj.put("refresh_token", params.get("refresh_token"));
+                if (params.containsKey("token_type")) obj.put("token_type", params.get("token_type"));
+                if (params.containsKey("expires_in")) {
+                    try { obj.put("expires_in", Long.parseLong(params.get("expires_in"))); } catch (NumberFormatException ignored) {}
+                }
+                if (params.containsKey("error_description")) obj.put("error_description", params.get("error_description"));
+                else if (params.containsKey("error")) obj.put("error", params.get("error"));
+                final String json = obj.toString();
+                synchronized (this) {
+                    pendingOAuthSessionJson = json;
+                }
+                main.post(() -> {
+                    if (library != null) {
+                        library.evaluateJavascript("window.meloraReceiveOAuthSession && window.meloraReceiveOAuthSession(" + json + ")", null);
+                    }
+                });
+            } catch (Exception ignored) {}
         }
     }
 

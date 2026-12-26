@@ -916,6 +916,13 @@ function openCloudSync(trigger){
    else note.textContent='Could not delete cloud account right now.'
   })
  }else{
+  button(sheet.items,'Continue with Google',async()=>{
+   note.textContent='Opening Google sign-in in your browser…'
+   try{
+    const r=await fetch('fdapp://library/auth/google')
+    if(!r.ok)note.textContent='Could not start Google sign-in.'
+   }catch{note.textContent='Could not start Google sign-in.'}
+  })
   const email=el(sheet.items,'input');email.type='email';email.placeholder='Email address';email.style.width='100%';email.style.marginBottom='8px'
   const pass=el(sheet.items,'input');pass.type='password';pass.placeholder='Password (min 6 chars)';pass.style.width='100%';pass.style.marginBottom='8px'
   button(sheet.items,'Sign in with email',async()=>{
@@ -944,6 +951,27 @@ function openCloudSync(trigger){
   if(syncCode)button(sheet.items,'Turn off sync code',()=>{syncCode='';delete localStorage.meloraSyncCode;syncStatus='Off';closeSheet()})
  }
  showSheet(sheet,trigger)
+}
+window.meloraReceiveOAuthSession=async function(session){
+ if(!session||session.error||!session.access_token){
+  if(session?.error){const p=openedSheet?.querySelector('p');if(p)p.textContent='Google sign-in failed: '+session.error}
+  return
+ }
+ try{
+  const r=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_KEY,Authorization:'Bearer '+session.access_token}})
+  const user=r.ok?await r.json():null
+  if(!user||!user.id)return
+  sbSession={...session,user}
+  localStorage.meloraSbSession=JSON.stringify(sbSession)
+  await cloudPull()
+  if(openedSheet)closeSheet()
+  openProfile()
+ }catch{}
+}
+if(window.freedooomDesktop?.on){
+ window.freedooomDesktop.on(ev=>{
+  if(ev&&ev.type==='auth-session')window.meloraReceiveOAuthSession(ev.payload)
+ })
 }
 function openProfile(){
  const trigger=$('.profile')

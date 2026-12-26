@@ -1291,6 +1291,31 @@ window.addEventListener('online',()=>{if((sbSession?.user?.id||syncCode)&&localS
   fetch(SB_URL+'/rest/v1/melora_app_pings',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({install_id:id,platform:'android-mobile',app_version:ver,last_seen_at:new Date(now).toISOString()})}).then(r=>{if(r.ok)localStorage.meloraLastPing=String(now)}).catch(()=>{})
  }catch{}
 })();
+window.meloraReceiveOAuthSession=async function(session){
+ if(!session||typeof session!=='object')return
+ if(session.error_description||session.error){
+  const msg=session.error_description||session.error||'Google sign-in failed.'
+  const n=openedSheet?.querySelector('p');if(n)n.textContent=msg
+  return
+ }
+ if(!session.access_token)return
+ try{
+  const r=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_KEY,Authorization:'Bearer '+session.access_token}})
+  const user=r.ok?await r.json():null
+  if(!user||!user.id)return
+  const full={...session,user}
+  sbSession=full
+  localStorage.meloraSbSession=JSON.stringify(full)
+  await cloudPull()
+  if(openedSheet)closeSheet()
+  openProfile()
+ }catch{}
+}
+function checkPendingOAuth(){
+ fetch('/auth/pending').then(r=>r.ok?r.json():null).then(s=>{if(s&&s.access_token)window.meloraReceiveOAuthSession(s)}).catch(()=>{})
+}
+window.addEventListener('focus',checkPendingOAuth)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPendingOAuth()})
 function openCloudSync(trigger){
  const sheet=makeSheet(document.body,'Cloud sync','Optional account or sync-code backup for Continue Watching and My List. Local use never requires an account.')
  const note=el(sheet.items,'p','Status: '+syncStatus+(sbSession?.user?.email?' · '+sbSession.user.email:''))
@@ -1317,6 +1342,14 @@ function openCloudSync(trigger){
    else note.textContent='Could not delete cloud account right now.'
   })
  }else{
+  button(sheet.items,'Continue with Google',async()=>{
+   note.textContent='Opening Google sign-in…'
+   try{
+    const r=await fetch('/auth/google')
+    const d=r.ok?await r.json():{ok:false}
+    if(d&&d.ok===false)note.textContent=d.error||'Could not open Google sign-in.'
+   }catch{note.textContent='Could not start Google sign-in right now.'}
+  })
   const email=el(sheet.items,'input');email.type='email';email.placeholder='Email address';email.style.marginBottom='8px'
   const pass=el(sheet.items,'input');pass.type='password';pass.placeholder='Password (min 6 chars)';pass.style.marginBottom='8px'
   button(sheet.items,'Sign in with email',async()=>{
@@ -3908,6 +3941,7 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
  }
  select('Home')
  fetchLiveCatalogPool()
+ checkPendingOAuth()
  if(syncCode)cloudPull()
  loadActivity('status').then(()=>setTimeout(askActivity,2500))
 }).catch(()=>{

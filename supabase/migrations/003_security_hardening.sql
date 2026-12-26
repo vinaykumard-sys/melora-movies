@@ -60,8 +60,13 @@ begin
   end if;
 end $$;
 
--- 3. Anonymous App Pings: replace open UPDATE USING (true) with safe upsert RPC
-drop policy if exists "anon update app ping" on public.melora_app_pings;
+-- 3. Anonymous App Pings: replace open UPDATE USING (true) with safe upsert RPC (if table exists)
+do $$
+begin
+  if to_regclass('public.melora_app_pings') is not null then
+    drop policy if exists "anon update app ping" on public.melora_app_pings;
+  end if;
+end $$;
 
 create or replace function public.record_melora_app_ping(
   p_install_id text,
@@ -77,6 +82,9 @@ declare
   v_id text := trim(coalesce(p_install_id, ''));
   v_ver text := left(coalesce(nullif(trim(p_app_version), ''), 'unknown'), 40);
 begin
+  if to_regclass('public.melora_app_pings') is null then
+    return;
+  end if;
   if char_length(v_id) < 8 or char_length(v_id) > 64 then
     raise exception 'Invalid install_id';
   end if;
@@ -96,10 +104,15 @@ $$;
 revoke all on function public.record_melora_app_ping(text, text, text) from public;
 grant execute on function public.record_melora_app_ping(text, text, text) to anon, authenticated;
 
--- 4. Download Events: constrain platform values
-alter table public.melora_download_events
-  drop constraint if exists melora_download_events_platform_check;
+-- 4. Download Events: constrain platform values (if table exists)
+do $$
+begin
+  if to_regclass('public.melora_download_events') is not null then
+    alter table public.melora_download_events
+      drop constraint if exists melora_download_events_platform_check;
 
-alter table public.melora_download_events
-  add constraint melora_download_events_platform_check
-  check (platform in ('android-mobile', 'android-tv', 'linux', 'windows-setup', 'macos-arm64', 'macos-x64', 'desktop'));
+    alter table public.melora_download_events
+      add constraint melora_download_events_platform_check
+      check (platform in ('android-mobile', 'android-tv', 'linux', 'windows-setup', 'macos-arm64', 'macos-x64', 'desktop'));
+  end if;
+end $$;

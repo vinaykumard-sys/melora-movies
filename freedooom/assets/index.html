@@ -1079,10 +1079,45 @@ window.addEventListener('online',()=>{if((sbSession?.user?.id||syncCode)&&localS
   fetch(SB_URL+'/rest/v1/melora_app_pings',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({install_id:id,platform:'android-tv',app_version:ver,last_seen_at:new Date(now).toISOString()})}).then(r=>{if(r.ok)localStorage.meloraLastPing=String(now)}).catch(()=>{})
  }catch{}
 })();
+let oauthNoticeEl=null
+async function meloraReceiveOAuthSession(session){
+ if(!session||typeof session!=='object')return
+ if(session.error_description){
+  if(oauthNoticeEl&&oauthNoticeEl.isConnected)oauthNoticeEl.textContent='Google sign-in failed: '+session.error_description
+  return
+ }
+ if(!session.access_token)return
+ try{
+  const ur=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_KEY,Authorization:'Bearer '+session.access_token}})
+  const user=ur.ok?await ur.json():null
+  if(!user||!user.id){
+   if(oauthNoticeEl&&oauthNoticeEl.isConnected)oauthNoticeEl.textContent='Could not verify Google account session.'
+   return
+  }
+  const full={...session,user}
+  sbSession=full
+  localStorage.meloraSbSession=JSON.stringify(full)
+  syncStatus='Signed in'
+  await cloudPull()
+  if(openedSheet)closeSheet()
+  openProfile()
+ }catch{
+  if(oauthNoticeEl&&oauthNoticeEl.isConnected)oauthNoticeEl.textContent='Network error while finishing Google sign-in.'
+ }
+}
+window.meloraReceiveOAuthSession=meloraReceiveOAuthSession
+function checkPendingOAuth(){
+ fetch('/auth/pending').then(r=>r.ok?r.json():null).then(s=>{
+  if(s&&(s.access_token||s.error_description))meloraReceiveOAuthSession(s)
+ }).catch(()=>{})
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPendingOAuth()})
+window.addEventListener('focus',checkPendingOAuth)
 function openCloudSync(trigger){
  clearInterval(pairPoll)
- const sheet=makeSheet(document.body,'Cloud sync','Pair this TV with your Melora Movies account on phone/desktop, or use a quick Sync Code. Local use never requires an account.')
+ const sheet=makeSheet(document.body,'Cloud sync','Sign in with Google, pair this TV with your phone/desktop, or use a quick Sync Code. Local use never requires an account.')
  const note=el(sheet.items,'p','Status: '+syncStatus+(sbSession?.user?.email?' · '+sbSession.user.email:''))
+ oauthNoticeEl=note
  if(sbSession?.user){
   button(sheet.items,'Sync now',async()=>{note.textContent='Syncing…';await cloudPull();await cloudPush(true);note.textContent='Status: '+syncStatus+' · '+sbSession.user.email})
   button(sheet.items,'Sign out (keep local data)',()=>{
@@ -1095,6 +1130,20 @@ function openCloudSync(trigger){
    else note.textContent='Could not delete cloud account right now.'
   })
  }else{
+  button(sheet.items,'Continue with Google',async()=>{
+   note.textContent='Opening Google sign-in…'
+   try{
+    const r=await fetch('/auth/google')
+    const d=await r.json().catch(()=>({}))
+    if(!r.ok||d.ok===false){
+     note.textContent=d.error||'No browser installed on this TV. Use the 6-character pairing code from your phone.'
+    }else{
+     note.textContent='Complete Google sign-in in the browser, then return to MELORA MOVIES.'
+    }
+   }catch{
+    note.textContent='Could not launch Google sign-in. Use the 6-character pairing code from your phone.'
+   }
+  })
   const codeBox=el(sheet.items,'p','')
   codeBox.style.cssText='font-size:24px;font-weight:700;letter-spacing:4px;color:#fff;margin:8px 0;display:none'
   button(sheet.items,'Pair this TV (6-char code)',async()=>{
@@ -1112,11 +1161,18 @@ function openCloudSync(trigger){
     pairPoll=setInterval(async()=>{
      if(!sheet.isConnected||++attempts>100){clearInterval(pairPoll);return}
      try{
-      const pr=await fetch(SB_URL+'/rest/v1/melora_pair_codes?code=eq.'+encodeURIComponent(code)+'&select=status,refresh_token',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}})
-      const rows=pr.ok?await pr.json():[]
-      if(rows[0]?.status==='approved'&&rows[0]?.refresh_token){
+      let claim=null
+      const rpc=await fetch(SB_URL+'/rest/v1/rpc/claim_melora_pair_code',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_code:code})})
+      if(rpc.ok){
+       claim=await rpc.json()
+      }else if(rpc.status===404){
+       const pr=await fetch(SB_URL+'/rest/v1/melora_pair_codes?code=eq.'+encodeURIComponent(code)+'&select=status,refresh_token',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}})
+       const rows=pr.ok?await pr.json():[]
+       claim=rows[0]||null
+      }
+      if(claim?.status==='approved'&&claim?.refresh_token){
        clearInterval(pairPoll)
-       const tr=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rows[0].refresh_token})})
+       const tr=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:claim.refresh_token})})
        const d=await tr.json()
        if(tr.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);await cloudPull();closeSheet();openProfile()}
       }
@@ -3481,6 +3537,7 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
   saved.slice(0,20).forEach(m=>sendRecEvent('save',m))
  }
  select('Home')
+ checkPendingOAuth()
  if(syncCode)cloudPull()
  loadActivity('status').then(()=>setTimeout(askActivity,2500))
 }).catch(()=>{

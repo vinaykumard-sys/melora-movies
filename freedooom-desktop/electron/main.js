@@ -3,6 +3,7 @@
 // ranking, sniffing and range fetching, and mpv plays. This file only routes events between the three.
 const { app, BrowserWindow, Menu, ipcMain, nativeTheme, net, protocol, screen, shell, dialog } = require('electron')
 const fs = require('fs')
+const http = require('http')
 const os = require('os')
 const path = require('path')
 const { Activity } = require('./activity')
@@ -332,6 +333,63 @@ function buildStaticFileIndex(rootDir) {
   return index
 }
 
+let activeOAuthServer = null
+let activeOAuthTimer = null
+
+function closeActiveOAuthServer() {
+  if (activeOAuthTimer) { clearTimeout(activeOAuthTimer); activeOAuthTimer = null }
+  if (activeOAuthServer) { try { activeOAuthServer.close() } catch {} activeOAuthServer = null }
+}
+
+function startGoogleOAuthFlow() {
+  closeActiveOAuthServer()
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const reqUrl = new URL(req.url || '/', 'http://127.0.0.1')
+      if (req.method === 'GET' && reqUrl.pathname === '/auth/callback') {
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>Melora Movies Sign-In</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#09090B;color:#E4E4E7;font-family:system-ui,-apple-system,sans-serif"><div style="max-width:420px;padding:28px;border-radius:16px;background:#141418;border:1px solid rgba(228,228,231,.16);text-align:center"><h2 style="margin:0 0 10px;color:#fff">Melora Movies</h2><p id="msg" style="margin:0;color:#A1A1AA">Completing Google sign-in…</p></div><script>(async()=>{const h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search),msg=document.getElementById("msg");const err=h.get("error_description")||q.get("error_description")||h.get("error")||q.get("error");const payload=err?{error:err}:{access_token:h.get("access_token")||"",refresh_token:h.get("refresh_token")||"",expires_in:Number(h.get("expires_in")||0),token_type:h.get("token_type")||"bearer"};try{await fetch("/auth/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});msg.textContent=err?("Sign-in failed: "+err):"Signed in! You can close this tab and return to Melora Movies."}catch{msg.textContent="Could not reach Melora Movies app."}})()</script></body></html>`
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+        res.end(html)
+        return
+      }
+      if (req.method === 'POST' && reqUrl.pathname === '/auth/complete') {
+        const chunks = []
+        let size = 0
+        req.on('data', chunk => {
+          size += chunk.length
+          if (size > 32768) { req.destroy(); return }
+          chunks.push(chunk)
+        })
+        req.on('end', () => {
+          let session = null
+          try { session = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch {}
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+          res.end('{"ok":true}')
+          closeActiveOAuthServer()
+          if (session && (session.access_token || session.error)) {
+            sendLibrary({ type: 'auth-session', payload: session })
+            showLibrary()
+          }
+        })
+        return
+      }
+      res.writeHead(404)
+      res.end()
+    })
+    activeOAuthServer = server
+    activeOAuthTimer = setTimeout(closeActiveOAuthServer, 5 * 60 * 1000)
+    server.on('error', err => { closeActiveOAuthServer(); reject(err) })
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address()
+      const port = addr && typeof addr === 'object' ? addr.port : 0
+      if (!port) { closeActiveOAuthServer(); reject(new Error('No loopback port')); return }
+      const redirectTo = 'http://127.0.0.1:' + port + '/auth/callback'
+      const authUrl = 'https://shayisuhjkpuulmouxju.supabase.co/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(redirectTo)
+      shell.openExternal(authUrl).then(() => resolve(), err => { closeActiveOAuthServer(); reject(err) })
+    })
+  })
+}
+
 function registerLibraryProtocol() {
   const staticIndex = buildStaticFileIndex(uiDir)
   protocol.handle('fdapp', async request => {
@@ -362,6 +420,18 @@ function registerLibraryProtocol() {
       return new Response(JSON.stringify(updater ? updater.status() : {}), {
         headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
       })
+    }
+    if (rel === 'auth/google') {
+      try {
+        await startGoogleOAuthFlow()
+        return new Response(JSON.stringify({ ok: true }), {
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+        })
+      } catch (err) {
+        return new Response(JSON.stringify({ ok: false, error: 'Could not start Google sign-in.' }), {
+          status: 500, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+        })
+      }
     }
     const file = staticIndex.get(rel)
     if (file) {
