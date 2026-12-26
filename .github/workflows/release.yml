@@ -193,7 +193,7 @@ jobs:
           if [ ${#FILES[@]} -gt 0 ]; then
             gh release upload "$RELEASE_TAG" "${FILES[@]}" --clobber
           fi
-  finalize-manifest:
+    finalize-manifest:
     needs: [release, release-windows, release-macos]
     if: always() && needs.release.result == 'success'
     runs-on: ubuntu-latest
