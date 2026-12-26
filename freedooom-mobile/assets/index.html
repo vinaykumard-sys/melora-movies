@@ -437,6 +437,22 @@ body.render-performance .melora-3d-carousel .poster-wrap,body.render-performance
 .ai-turns{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:12px;color:var(--muted)}
 .ai-turn-pill{padding:6px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2)}
 
+/* Compulsory Auth Gate */
+#melora-auth-gate{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:24px var(--gutter) calc(24px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 15%,rgba(229,9,20,0.22),#09090B 55%);overflow-y:auto}
+.auth-gate-card{width:100%;max-width:400px;background:#141418;border:1px solid #27272F;border-radius:20px;padding:24px 20px;box-shadow:0 24px 60px #000d;display:flex;flex-direction:column;gap:12px;text-align:center}
+.auth-gate-brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:4px}
+.auth-gate-brand svg{width:54px;height:54px}
+.auth-gate-brand h1{font-size:22px;letter-spacing:.12em;color:#E4E4E7}
+.auth-gate-brand small{font-size:12.5px;color:#A1A1AA}
+.auth-google-btn{min-height:50px;width:100%;border-radius:12px;background:#E50914;color:#fff;font-size:15.5px;font-weight:700;box-shadow:0 8px 24px rgba(229,9,20,0.35)}
+.auth-google-btn:active{background:#F42A35}
+.auth-divider{display:flex;align-items:center;gap:10px;font-size:12px;color:#71717A;margin:4px 0}
+.auth-divider:before,.auth-divider:after{content:"";flex:1;height:1px;background:#27272F}
+.auth-gate-card input{height:48px;background:#1C1C22;border:1px solid #27272F;padding:0 14px;background-image:none}
+.auth-gate-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.auth-gate-row button{min-height:46px;border-radius:12px;background:#1C1C22;border:1px solid #27272F;color:#E4E4E7;font-size:14px}
+.auth-gate-note{font-size:13px;color:#E4E4E7;min-height:18px}
+
 /* Larger screens (tablets, landscape) */
 @media(min-width:700px){
  :root{--gutter:24px;--tile:clamp(120px,17vw,190px)}
@@ -482,6 +498,24 @@ body.render-performance .melora-3d-carousel .poster-wrap,body.render-performance
   </svg>
   <div class="ms-word">MELORA</div>
   <div class="ms-sub">MOVIES</div>
+ </div>
+</div>
+<div id="melora-auth-gate" role="dialog" aria-modal="true" aria-label="Sign in to Melora Movies" hidden>
+ <div class="auth-gate-card">
+  <div class="auth-gate-brand">
+   <svg viewBox="0 0 128 128" aria-hidden="true"><path fill="#D9D9DF" d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z"/><path fill="#A60018" d="M44 35H84V39H44Z"/><polygon points="64,23 68,28 64,33 60,28" fill="#E50914"/><path fill="#D9D9DF" d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z"/><path fill="#E50914" d="M84 100L80 68L94 42L102 100Z"/><polygon points="57,72 74,82 57,92" fill="#E50914" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/></svg>
+   <h1>MELORA MOVIES</h1>
+   <small>Sign in to sync your watchlist, progress, and cinema experience.</small>
+  </div>
+  <button type="button" id="auth-gate-google" class="auth-google-btn">Continue with Google</button>
+  <div class="auth-divider">or use email</div>
+  <input id="auth-gate-email" type="email" placeholder="Email address" autocomplete="email">
+  <input id="auth-gate-pass" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password">
+  <div class="auth-gate-row">
+   <button type="button" id="auth-gate-signin">Sign in with email</button>
+   <button type="button" id="auth-gate-signup">Create account</button>
+  </div>
+  <div id="auth-gate-note" class="auth-gate-note" role="status"></div>
  </div>
 </div>
 <template id="letter"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true"><path fill="#D9D9DF" d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z"/><path fill="#A60018" d="M44 35H84V39H44Z"/><path fill="#D9D9DF" d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z"/><path fill="#F20D2D" d="M84 100L80 68L94 42L102 100Z"/><polygon points="57,72 74,82 57,92" fill="#F20D2D"/></svg></template>
@@ -1291,10 +1325,56 @@ window.addEventListener('online',()=>{if((sbSession?.user?.id||syncCode)&&localS
   fetch(SB_URL+'/rest/v1/melora_app_pings',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({install_id:id,platform:'android-mobile',app_version:ver,last_seen_at:new Date(now).toISOString()})}).then(r=>{if(r.ok)localStorage.meloraLastPing=String(now)}).catch(()=>{})
  }catch{}
 })();
+const authGateEl=document.getElementById('melora-auth-gate')
+const authGateNote=document.getElementById('auth-gate-note')
+function updateAuthGate(){
+ if(!authGateEl)return
+ const signedIn=Boolean(sbSession&&sbSession.access_token)
+ authGateEl.hidden=signedIn
+ if(main)main.inert=!signedIn||!detail.hidden
+ if(nav)nav.inert=!signedIn||!detail.hidden
+ if(topbar)topbar.inert=!signedIn||!detail.hidden
+}
+;(function initAuthGate(){
+ updateAuthGate()
+ const gBtn=document.getElementById('auth-gate-google')
+ const emInp=document.getElementById('auth-gate-email')
+ const pwInp=document.getElementById('auth-gate-pass')
+ const inBtn=document.getElementById('auth-gate-signin')
+ const upBtn=document.getElementById('auth-gate-signup')
+ if(gBtn)gBtn.onclick=async()=>{
+  if(authGateNote)authGateNote.textContent='Complete sign-in in your browser…'
+  try{
+   const r=await fetch('/auth/google')
+   const d=r.ok?await r.json():{ok:false}
+   if(d&&d.ok===false&&authGateNote)authGateNote.textContent=d.error||'Could not open Google sign-in.'
+  }catch{if(authGateNote)authGateNote.textContent='Could not start Google sign-in right now.'}
+ }
+ if(inBtn)inBtn.onclick=async()=>{
+  if(authGateNote)authGateNote.textContent='Signing in…'
+  try{
+   const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:(emInp?.value||'').trim(),password:pwInp?.value||''})})
+   const d=await r.json()
+   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);updateAuthGate();await cloudPull();if(tab==='Home')home()}
+   else if(authGateNote)authGateNote.textContent=d.error_description||d.msg||'Sign in failed.'
+  }catch{if(authGateNote)authGateNote.textContent='Network error while signing in.'}
+ }
+ if(upBtn)upBtn.onclick=async()=>{
+  if(authGateNote)authGateNote.textContent='Creating account…'
+  try{
+   const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:(emInp?.value||'').trim(),password:pwInp?.value||''})})
+   const d=await r.json()
+   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);updateAuthGate();await cloudPush(true);if(tab==='Home')home()}
+   else if(r.ok&&authGateNote)authGateNote.textContent='Check your email to confirm your account, then sign in.'
+   else if(authGateNote)authGateNote.textContent=d.error_description||d.msg||'Could not create account.'
+  }catch{if(authGateNote)authGateNote.textContent='Network error while creating account.'}
+ }
+})();
 window.meloraReceiveOAuthSession=async function(session){
  if(!session||typeof session!=='object')return
  if(session.error_description||session.error){
   const msg=session.error_description||session.error||'Google sign-in failed.'
+  if(authGateNote)authGateNote.textContent=msg
   const n=openedSheet?.querySelector('p');if(n)n.textContent=msg
   return
  }
@@ -1306,9 +1386,10 @@ window.meloraReceiveOAuthSession=async function(session){
   const full={...session,user}
   sbSession=full
   localStorage.meloraSbSession=JSON.stringify(full)
+  updateAuthGate()
   await cloudPull()
-  if(openedSheet)closeSheet()
-  openProfile()
+  if(openedSheet){closeSheet();openProfile()}
+  else if(tab==='Home')home()
  }catch{}
 }
 function checkPendingOAuth(){
@@ -1333,12 +1414,12 @@ function openCloudSync(trigger){
    note.textContent=rows.length?'TV paired successfully!':'Invalid or expired TV code.'
   })
   button(sheet.items,'Sign out (keep local data)',()=>{
-   sbSession=null;delete localStorage.meloraSbSession;syncStatus='Off';closeSheet()
+   sbSession=null;delete localStorage.meloraSbSession;syncStatus='Off';closeSheet();updateAuthGate()
   })
   button(sheet.items,'Delete cloud account & data',async()=>{
    if(note.dataset.confirm!=='1'){note.dataset.confirm='1';note.textContent='Tap Delete again to permanently delete your cloud account and sync data.';return}
    const r=await fetch(SB_URL+'/rest/v1/rpc/delete_my_melora_account',{method:'POST',headers:sbAuthHeaders()})
-   if(r.ok){sbSession=null;delete localStorage.meloraSbSession;syncStatus='Deleted';closeSheet()}
+   if(r.ok){sbSession=null;delete localStorage.meloraSbSession;syncStatus='Deleted';closeSheet();updateAuthGate()}
    else note.textContent='Could not delete cloud account right now.'
   })
  }else{
@@ -3830,6 +3911,10 @@ let lastTouch=0
 addEventListener('pointerdown',()=>{lastTouch=Date.now();document.documentElement.classList.remove('kbd')},{passive:true,capture:true})
 addEventListener('touchmove',()=>{lastTouch=Date.now()},{passive:true,capture:true})
 document.addEventListener('keydown',e=>{
+ if(authGateEl&&!authGateEl.hidden){
+  if(e.key==='Escape'||e.key==='BrowserBack'||(e.key==='Backspace'&&e.target.tagName!=='INPUT'))e.preventDefault()
+  return
+ }
  if(e.key.startsWith('Arrow')||e.key==='Tab')document.documentElement.classList.add('kbd')
  if(e.key==='Escape'||e.key==='BrowserBack'||(e.key==='Backspace'&&e.target.tagName!=='INPUT')){
   e.preventDefault()

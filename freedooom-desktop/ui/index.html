@@ -269,6 +269,20 @@ aside>small:empty,.ep-host:empty,.similar-host:empty{display:none}
 #melora-splash.quick .ms-word{animation-duration:.25s;animation-delay:.28s}
 #melora-splash.quick .ms-sub{animation-duration:.2s;animation-delay:.34s}
 #melora-splash.quick .ms-burst{animation-duration:.4s;animation-delay:.2s}
+#melora-auth-gate{position:fixed;inset:0;z-index:9998;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 24%,rgba(229,9,20,.18),#09090B 68%);color:#E4E4E7}
+#melora-auth-gate .mag-card{width:min(440px,92vw);padding:32px 28px;border-radius:18px;background:#141418;border:1px solid rgba(228,228,231,.16);box-shadow:0 30px 90px rgba(0,0,0,.85);text-align:center;display:grid;gap:14px}
+#melora-auth-gate .mag-logo{width:68px;height:68px;margin:0 auto}
+#melora-auth-gate h2{font-family:var(--font-display);font-size:24px;font-weight:800;color:#fff;margin:0}
+#melora-auth-gate .mag-sub{font-size:14px;color:#A1A1AA;margin:0;max-width:none}
+#melora-auth-gate .mag-google{width:100%;height:46px;border-radius:999px;background:#E50914;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+#melora-auth-gate .mag-google:hover,#melora-auth-gate .mag-google:focus{background:#fff;color:#09090B}
+#melora-auth-gate .mag-toggle{font-size:13px;color:#E4E4E7;text-decoration:underline;cursor:pointer;justify-self:center;padding:4px 8px}
+#melora-auth-gate .mag-email{display:grid;gap:10px;text-align:left;margin-top:4px}
+#melora-auth-gate .mag-email input{width:100%;min-height:42px;padding:10px 14px;border-radius:10px;background:#09090B;border:1px solid rgba(228,228,231,.18);color:#fff;font-size:14px;background-image:none}
+#melora-auth-gate .mag-email-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#melora-auth-gate .mag-email-btns button{height:40px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:13px;font-weight:600}
+#melora-auth-gate .mag-email-btns button:hover,#melora-auth-gate .mag-email-btns button:focus{background:#fff;color:#09090B}
+#melora-auth-gate .mag-msg{font-size:13px;color:#fca5a5;min-height:18px;margin:0;max-width:none}
 .startup{height:75vh;display:grid;align-content:center;justify-items:center;gap:1.6vw;text-align:center}
 .startup:before{content:"";width:3.4vw;height:3.4vw;border-radius:50%;background:radial-gradient(circle,#050505 34%,transparent 36%),conic-gradient(from 0deg,#f20d2d 0 70deg,#ffffff28 70deg 180deg,#f20d2d 180deg 250deg,#ffffff28 250deg 360deg);-webkit-mask:radial-gradient(circle,transparent 38%,#000 40%);mask:radial-gradient(circle,transparent 38%,#000 40%)}
 .startup.failed:before{display:none}
@@ -301,6 +315,24 @@ aside>small:empty,.ep-host:empty,.similar-host:empty{display:none}
   </svg>
   <div class="ms-word">MELORA</div>
   <div class="ms-sub">MOVIES</div>
+ </div>
+</div>
+<div id="melora-auth-gate" hidden role="dialog" aria-modal="true" aria-label="Sign in to Melora Movies">
+ <div class="mag-card">
+  <svg class="mag-logo" viewBox="0 0 128 128" aria-hidden="true"><path fill="#D9D9DF" d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z"/><path fill="#A60018" d="M44 35H84V39H44Z"/><path fill="#D9D9DF" d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z"/><path fill="#F20D2D" d="M84 100L80 68L94 42L102 100Z"/><polygon points="57,72 74,82 57,92" fill="#F20D2D" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  <h2>Melora Movies</h2>
+  <p class="mag-sub">Sign in with Google to sync your library, Continue Watching, and My List.</p>
+  <button type="button" class="mag-google" id="mag-google-btn">Continue with Google</button>
+  <p class="mag-msg" id="mag-msg" role="status"></p>
+  <button type="button" class="mag-toggle" id="mag-toggle-email">Use email &amp; password instead</button>
+  <div class="mag-email" id="mag-email-box" hidden>
+   <input type="email" id="mag-email-inp" placeholder="Email address" autocomplete="email">
+   <input type="password" id="mag-pass-inp" placeholder="Password (min 6 chars)" autocomplete="current-password">
+   <div class="mag-email-btns">
+    <button type="button" id="mag-signin-btn">Sign in with email</button>
+    <button type="button" id="mag-signup-btn">Create account</button>
+   </div>
+  </div>
  </div>
 </div>
 <template id="letter"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true"><path fill="#D9D9DF" d="M44 35L41 21L53 28L64 14L75 28L87 21L84 35Z"/><path fill="#A60018" d="M44 35H84V39H44Z"/><path fill="#D9D9DF" d="M26 100L34 42L64 66L94 42L102 100H84L80 68L64 81L48 68L44 100Z"/><path fill="#F20D2D" d="M84 100L80 68L94 42L102 100Z"/><polygon points="57,72 74,82 57,92" fill="#F20D2D"/></svg></template>
@@ -907,12 +939,12 @@ function openCloudSync(trigger){
    note.textContent=rows.length?'TV paired successfully!':'Invalid or expired TV code.'
   })
   button(sheet.items,'Sign out (keep local data)',()=>{
-   sbSession=null;delete localStorage.meloraSbSession;syncStatus='Off';closeSheet()
+   sbSession=null;delete localStorage.meloraSbSession;syncStatus='Off';closeSheet();updateAuthGate()
   })
   button(sheet.items,'Delete cloud account & data',async()=>{
    if(note.dataset.confirm!=='1'){note.dataset.confirm='1';note.textContent='Click Delete again to permanently delete your cloud account and sync data.';return}
    const r=await fetch(SB_URL+'/rest/v1/rpc/delete_my_melora_account',{method:'POST',headers:sbAuthHeaders()})
-   if(r.ok){sbSession=null;delete localStorage.meloraSbSession;syncStatus='Deleted';closeSheet()}
+   if(r.ok){sbSession=null;delete localStorage.meloraSbSession;syncStatus='Deleted';closeSheet();updateAuthGate()}
    else note.textContent='Could not delete cloud account right now.'
   })
  }else{
@@ -929,14 +961,14 @@ function openCloudSync(trigger){
    note.textContent='Signing in…'
    const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email.value.trim(),password:pass.value})})
    const d=await r.json()
-   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);await cloudPull();closeSheet();openProfile()}
+   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);updateAuthGate();await cloudPull();closeSheet();openProfile()}
    else note.textContent=d.error_description||d.msg||'Sign in failed.'
   })
   button(sheet.items,'Create free account',async()=>{
    note.textContent='Creating account…'
    const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email.value.trim(),password:pass.value})})
    const d=await r.json()
-   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);await cloudPush(true);closeSheet();openProfile()}
+   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);updateAuthGate();await cloudPush(true);closeSheet();openProfile()}
    else if(r.ok)note.textContent='Check your email to confirm your account, then sign in.'
    else note.textContent=d.error_description||d.msg||'Could not create account.'
   })
@@ -952,9 +984,63 @@ function openCloudSync(trigger){
  }
  showSheet(sheet,trigger)
 }
+function updateAuthGate(){
+ const gate=document.getElementById('melora-auth-gate')
+ if(!gate)return false
+ const authed=Boolean(sbSession&&sbSession.access_token)
+ gate.hidden=authed
+ if(!authed){
+  main.inert=nav.inert=true
+  document.getElementById('mag-google-btn')?.focus({preventScroll:true})
+ }else if(detail.hidden){
+  main.inert=nav.inert=false
+ }
+ return authed
+}
+;(function initAuthGate(){
+ const gate=document.getElementById('melora-auth-gate');if(!gate)return
+ const msg=document.getElementById('mag-msg')
+ const emailBox=document.getElementById('mag-email-box')
+ const emailInp=document.getElementById('mag-email-inp')
+ const passInp=document.getElementById('mag-pass-inp')
+ document.getElementById('mag-google-btn').onclick=async()=>{
+  msg.textContent='Complete sign-in in your browser…'
+  try{
+   const r=await fetch('fdapp://library/auth/google')
+   if(!r.ok)msg.textContent='Could not start Google sign-in.'
+  }catch{msg.textContent='Could not start Google sign-in.'}
+ }
+ document.getElementById('mag-toggle-email').onclick=()=>{
+  emailBox.hidden=!emailBox.hidden
+  if(!emailBox.hidden)emailInp.focus({preventScroll:true})
+ }
+ document.getElementById('mag-signin-btn').onclick=async()=>{
+  msg.textContent='Signing in…'
+  try{
+   const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:emailInp.value.trim(),password:passInp.value})})
+   const d=await r.json()
+   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);updateAuthGate();await cloudPull();select('Home')}
+   else msg.textContent=d.error_description||d.msg||'Sign in failed.'
+  }catch{msg.textContent='Sign in failed.'}
+ }
+ document.getElementById('mag-signup-btn').onclick=async()=>{
+  msg.textContent='Creating account…'
+  try{
+   const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:emailInp.value.trim(),password:passInp.value})})
+   const d=await r.json()
+   if(r.ok&&d.access_token){sbSession=d;localStorage.meloraSbSession=JSON.stringify(d);updateAuthGate();await cloudPush(true);select('Home')}
+   else if(r.ok)msg.textContent='Check your email to confirm your account, then sign in.'
+   else msg.textContent=d.error_description||d.msg||'Could not create account.'
+  }catch{msg.textContent='Could not create account.'}
+ }
+ updateAuthGate()
+})();
 window.meloraReceiveOAuthSession=async function(session){
  if(!session||session.error||!session.access_token){
-  if(session?.error){const p=openedSheet?.querySelector('p');if(p)p.textContent='Google sign-in failed: '+session.error}
+  if(session?.error){
+   const gmsg=document.getElementById('mag-msg');if(gmsg)gmsg.textContent='Google sign-in failed: '+session.error
+   const p=openedSheet?.querySelector('p');if(p)p.textContent='Google sign-in failed: '+session.error
+  }
   return
  }
  try{
@@ -963,9 +1049,10 @@ window.meloraReceiveOAuthSession=async function(session){
   if(!user||!user.id)return
   sbSession={...session,user}
   localStorage.meloraSbSession=JSON.stringify(sbSession)
+  updateAuthGate()
   await cloudPull()
-  if(openedSheet)closeSheet()
-  openProfile()
+  if(openedSheet){closeSheet();openProfile()}
+  else select('Home')
  }catch{}
 }
 if(window.freedooomDesktop?.on){
@@ -1578,6 +1665,7 @@ function category(grid,x,used){
 }
 function returnToProvider(){}
 function select(name){
+ if(!sbSession?.access_token){updateAuthGate();return}
  if(name==='My List')name='My list'
  if(name==='Profiles'){window.MeloraDesktopFeatures?.openHouseholdProfilesModal?.();return}
  collapsePreview()
@@ -1954,6 +2042,7 @@ function trackExploreItem(m,bucket=exploreTrail,cap=48){
 }
 
 function openMovie(m,play=false,returning=false){
+ if(!sbSession?.access_token){updateAuthGate();return}
  trackExploreItem(m)
  if(detail.hidden)focusBefore=document.activeElement
  else if(!returning&&activeDetailContext){
@@ -2348,6 +2437,7 @@ function restoreSource(failed=false){
  detail.querySelector('.play').focus()
 }
 function goBack(){
+ if(!sbSession?.access_token){updateAuthGate();return}
  if(window.MeloraDesktopFeatures?.closeActiveOverlay?.())return
  if(openedSheet){closeSheet();return}
  if(!detail.hidden){
@@ -2642,7 +2732,8 @@ Promise.all([get('catalog.json'),get('direct.json').catch(()=>[]),get('progress'
   localStorage.recSavedSyncedV1='1'
   saved.slice(0,20).forEach(m=>sendRecEvent('save',m))
  }
- select('Home')
+ if(sbSession?.access_token)select('Home')
+ else updateAuthGate()
  if(syncCode)cloudPull()
  loadActivity('status').then(()=>setTimeout(askActivity,2500))
 }).catch(()=>{
