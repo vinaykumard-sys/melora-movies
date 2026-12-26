@@ -210,8 +210,7 @@ jobs:
           set -euo pipefail
           OUT="$GITHUB_WORKSPACE/manifest-out"
           mkdir -p "$OUT"
-          gh release download "$RELEASE_TAG" -D "$OUT" -p "update.json" -p "*.exe" -p "*.dmg" || true
-          if [ ! -f "$OUT/update.json" ]; then exit 0; fi
+          gh release download "$RELEASE_TAG" --repo "$REPO" -D "$OUT" -p "update.json" -p "*.exe" -p "*.dmg"
           node -e '
             const fs = require("fs"), path = require("path"), crypto = require("crypto");
             const [outDir, tag, repo] = process.argv.slice(1);
@@ -235,4 +234,4 @@ jobs:
             manifest.notes = `Melora Movies ${tag} — Android Mobile, Android TV, Windows, macOS & Linux release.`;
             fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
           ' "$OUT" "$RELEASE_TAG" "$REPO"
-          gh release upload "$RELEASE_TAG" "$OUT/update.json" --clobber
+          gh release upload "$RELEASE_TAG" "$OUT/update.json" --repo "$REPO" --clobber
